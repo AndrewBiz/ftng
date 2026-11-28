@@ -1,0 +1,7 @@
+//! Naming and identity contract for ftng.
+
+pub mod author;
+pub mod name;
+
+pub use author::{AuthorError, normalize_author};
+pub use name::ParsedName;

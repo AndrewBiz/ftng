@@ -5,6 +5,8 @@
 
 use std::path::Path;
 
+pub mod contract;
+
 pub use etng_core;
 
 /// Read one media file through the etng metadata engine.
