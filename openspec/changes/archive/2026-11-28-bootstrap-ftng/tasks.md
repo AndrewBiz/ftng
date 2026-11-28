@@ -25,4 +25,4 @@
 - [x] 4.1 GitHub Actions: fmt, clippy, tests
 - [x] 4.2 `openspec validate bootstrap-ftng --strict`
 - [x] 4.3 Создать GitHub и GitVerse remotes, push
-- [ ] 4.4 Проверить CI на GitHub
+- [x] 4.4 Проверить CI на GitHub (run 46117957029)
