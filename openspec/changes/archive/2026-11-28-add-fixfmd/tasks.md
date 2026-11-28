@@ -5,5 +5,5 @@
 - [x] 1.3 Unit + CLI tests
 - [x] 1.4 phtools fixture check
 - [x] 1.5 README/docs/CHANGELOG
-- [ ] 1.6 Validate, PR/CI, merge, release v0.2.5
-- [ ] 1.7 Archive `add-fixfmd`
+- [x] 1.6 Validate, PR #9/CI, merge, release v0.2.5
+- [x] 1.7 Archive `add-fixfmd`
