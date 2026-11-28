@@ -6,5 +6,5 @@
 - [x] 1.4 Unit + CLI tests
 - [x] 1.5 phtools move scenarios
 - [x] 1.6 README/docs/CHANGELOG
-- [ ] 1.7 Validate, PR/CI, merge, release v0.2.2
-- [ ] 1.8 Archive `add-move`
+- [x] 1.7 Validate, PR #6/CI, merge, release v0.2.2
+- [x] 1.8 Archive `add-move`
