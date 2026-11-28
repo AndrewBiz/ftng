@@ -7,7 +7,7 @@ use etng_core::{FileReport, Tag};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DateSource {
     /// Human-readable source, e.g. `DateTimeOriginal` or `FileModifyDate`.
-    pub tag: &'static str,
+    pub tag: String,
     /// Parsed local date and time.
     pub value: NaiveDateTime,
 }
@@ -22,13 +22,13 @@ pub fn resolve(report: &FileReport) -> Option<DateSource> {
         && let Some(value) = parse_datetime(&value)
     {
         return Some(DateSource {
-            tag: "DateTimeOriginal",
+            tag: "DateTimeOriginal".to_string(),
             value,
         });
     }
     if let Some(value) = combine_ipct_date_time(report, "DateCreated", "TimeCreated") {
         return Some(DateSource {
-            tag: "DateCreated",
+            tag: "DateCreated".to_string(),
             value,
         });
     }
@@ -36,7 +36,7 @@ pub fn resolve(report: &FileReport) -> Option<DateSource> {
         && let Some(value) = parse_datetime(&value)
     {
         return Some(DateSource {
-            tag: "DateCreated",
+            tag: "DateCreated".to_string(),
             value,
         });
     }
@@ -46,7 +46,7 @@ pub fn resolve(report: &FileReport) -> Option<DateSource> {
         && let Some(value) = parse_datetime(&value)
     {
         return Some(DateSource {
-            tag: "CreateDate",
+            tag: "CreateDate".to_string(),
             value,
         });
     }
@@ -54,7 +54,7 @@ pub fn resolve(report: &FileReport) -> Option<DateSource> {
         && let Some(value) = parse_datetime(&value)
     {
         return Some(DateSource {
-            tag: "CreateDate",
+            tag: "CreateDate".to_string(),
             value,
         });
     }
@@ -62,7 +62,7 @@ pub fn resolve(report: &FileReport) -> Option<DateSource> {
         combine_ipct_date_time(report, "DigitalCreationDate", "DigitalCreationTime")
     {
         return Some(DateSource {
-            tag: "DigitalCreationDate",
+            tag: "DigitalCreationDate".to_string(),
             value,
         });
     }
@@ -72,7 +72,7 @@ pub fn resolve(report: &FileReport) -> Option<DateSource> {
         && let Some(value) = parse_datetime(&value)
     {
         return Some(DateSource {
-            tag: "Keys:CreationDate",
+            tag: "Keys:CreationDate".to_string(),
             value,
         });
     }
@@ -82,7 +82,7 @@ pub fn resolve(report: &FileReport) -> Option<DateSource> {
         && let Some(value) = parse_datetime(&value)
     {
         return Some(DateSource {
-            tag: "QuickTime:CreateDate",
+            tag: "QuickTime:CreateDate".to_string(),
             value,
         });
     }
@@ -90,9 +90,48 @@ pub fn resolve(report: &FileReport) -> Option<DateSource> {
         .and_then(tag_text)
         .and_then(|value| parse_datetime(&value))
         .map(|value| DateSource {
-            tag: "FileModifyDate",
+            tag: "FileModifyDate".to_string(),
             value,
         })
+}
+
+/// Resolve one explicitly requested tag (phtools `-t TAG`).
+pub fn resolve_tag(report: &FileReport, requested: &str) -> Option<DateSource> {
+    let (group, name) = match requested.split_once(':') {
+        Some((group, name)) => (Some(group), name),
+        None => (None, requested),
+    };
+    let tag_name = name.rsplit(':').next().unwrap_or(name);
+    if tag_name == "DateCreated"
+        && let Some(value) = combine_ipct_date_time(report, "DateCreated", "TimeCreated")
+    {
+        return Some(DateSource {
+            tag: requested.to_string(),
+            value,
+        });
+    }
+    if tag_name == "DigitalCreationDate"
+        && let Some(value) =
+            combine_ipct_date_time(report, "DigitalCreationDate", "DigitalCreationTime")
+    {
+        return Some(DateSource {
+            tag: requested.to_string(),
+            value,
+        });
+    }
+    let tag = if let Some(group) = group {
+        report
+            .tags
+            .iter()
+            .find(|tag| tag.name == tag_name && (tag.group0 == group || tag.group1 == group))
+    } else {
+        find_named(report, tag_name)
+    }?;
+    let value = parse_datetime(&tag_text(tag)?)?;
+    Some(DateSource {
+        tag: requested.to_string(),
+        value,
+    })
 }
 
 fn find_named<'a>(report: &'a FileReport, name: &str) -> Option<&'a Tag> {
@@ -207,6 +246,32 @@ mod tests {
         let source = resolve(&report).unwrap();
         assert_eq!(source.tag, "Keys:CreationDate");
         assert_eq!(source.value.to_string(), "2021-02-22 17:28:32");
+    }
+
+    #[test]
+    fn forced_tag_overrides_priority() {
+        let mut report = FileReport::default();
+        report.push(tag(
+            "EXIF",
+            "ExifIFD",
+            "DateTimeOriginal",
+            "2013:01:08 12:41:45",
+        ));
+        report.push(tag("EXIF", "IFD0", "ModifyDate", "2014:11:14 22:51:14"));
+        let source = resolve_tag(&report, "ModifyDate").unwrap();
+        assert_eq!(source.tag, "ModifyDate");
+        assert_eq!(source.value.to_string(), "2014-11-14 22:51:14");
+        assert!(resolve_tag(&report, "XXXDateTime").is_none());
+    }
+
+    #[test]
+    fn forced_iptc_date_combines_time() {
+        let mut report = FileReport::default();
+        report.push(tag("IPTC", "IPTC", "DateCreated", "2002:02:02"));
+        report.push(tag("IPTC", "IPTC", "TimeCreated", "02:02:02+02:00"));
+        let source = resolve_tag(&report, "IPTC:DateCreated").unwrap();
+        assert_eq!(source.tag, "IPTC:DateCreated");
+        assert_eq!(source.value.to_string(), "2002-02-02 02:02:02");
     }
 
     #[test]

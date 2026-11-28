@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
+use chrono::{Duration, NaiveDateTime};
 use clap::{Args, Parser, Subcommand};
 
 /// Keep media files in order.
@@ -64,7 +65,27 @@ struct RenameArgs {
 
     /// Author nickname (3–6 ASCII letters).
     #[arg(short = 'a', long)]
-    author: String,
+    author: Option<String>,
+
+    /// Force one metadata tag as date source.
+    #[arg(short = 't', long)]
+    tag: Option<String>,
+
+    /// Clean standard names back to original names.
+    #[arg(short = 'c', long)]
+    clean: bool,
+
+    /// Shift the date in a standard name by SECONDS.
+    #[arg(short = 's', long)]
+    shift_time: Option<i64>,
+
+    /// Manual date-time for non-standard names (YYYYmmdd-HHMMSS).
+    #[arg(short = 'm', long)]
+    manual_date: Option<String>,
+
+    /// Header to strip (clean) or prepend (manual).
+    #[arg(short = 'H', long)]
+    header: Option<String>,
 
     /// Print planned renames without touching the filesystem.
     #[arg(long)]
@@ -140,9 +161,79 @@ fn run_ls(args: LsArgs) -> Result<()> {
 }
 
 fn run_rename(args: RenameArgs) -> Result<()> {
-    ftng_core::contract::author::normalize_author(&args.author)
-        .map_err(|err| anyhow::anyhow!("{err}"))?;
-    let author = args.author;
+    let author = match args.author.as_deref() {
+        Some(author) => {
+            ftng_core::contract::author::normalize_author(author)
+                .map_err(|err| anyhow::anyhow!("{err}"))?;
+            Some(author.to_string())
+        }
+        None => None,
+    };
+
+    let manual_datetime =
+        match args.manual_date.as_deref() {
+            Some(raw) => Some(NaiveDateTime::parse_from_str(raw, "%Y%m%d-%H%M%S").map_err(
+                |_| anyhow::anyhow!("invalid --manual-date {raw:?}; expected YYYYmmdd-HHMMSS"),
+            )?),
+            None => None,
+        };
+
+    if args.clean {
+        if author.is_some() || manual_datetime.is_some() || args.tag.is_some() {
+            bail!("--clean cannot be combined with -a, -t or -m");
+        }
+        if args.shift_time.is_some() {
+            bail!("--clean cannot be combined with -s");
+        }
+    } else if manual_datetime.is_some() {
+        if author.is_none() {
+            bail!("--manual-date requires -a");
+        }
+        if args.tag.is_some() {
+            bail!("--manual-date cannot be combined with -t");
+        }
+    } else if args.shift_time.is_some() {
+        if author.is_some() || args.tag.is_some() || args.header.is_some() {
+            bail!("--shift-time cannot be combined with -a, -t or -H");
+        }
+        if args.shift_time == Some(0) {
+            bail!("--shift-time must not be zero");
+        }
+    } else if author.is_some() {
+        if args.header.is_some() {
+            bail!("--header requires --clean or --manual-date");
+        }
+    } else {
+        bail!("rename needs -a, --clean, --shift-time or --manual-date");
+    }
+
+    let base_mode = if args.clean {
+        ftng_core::ops::rename::RenameMode::Clean {
+            header: args.header.clone(),
+        }
+    } else if let Some(datetime) = manual_datetime {
+        ftng_core::ops::rename::RenameMode::Manual {
+            datetime,
+            author: author.clone().expect("validated above"),
+            header: args.header.clone(),
+        }
+    } else if let Some(seconds) = args.shift_time {
+        ftng_core::ops::rename::RenameMode::ShiftTime { seconds }
+    } else {
+        ftng_core::ops::rename::RenameMode::Standard {
+            author: author.clone().expect("validated above"),
+            tag: args.tag.clone(),
+        }
+    };
+    let manual_step = if matches!(base_mode, ftng_core::ops::rename::RenameMode::Manual { .. }) {
+        args.shift_time.unwrap_or(0)
+    } else {
+        0
+    };
+    let mut manual_current = match &base_mode {
+        ftng_core::ops::rename::RenameMode::Manual { datetime, .. } => Some(*datetime),
+        _ => None,
+    };
 
     let inputs = if args.files.is_empty() {
         if std::io::stdin().is_terminal() {
@@ -166,20 +257,50 @@ fn run_rename(args: RenameArgs) -> Result<()> {
     let mut output = BufWriter::new(stdout.lock());
     let mut errors = 0usize;
     for path in inputs {
-        match ftng_core::ops::rename::rename_one(&path, &author, args.dry_run, args.force) {
+        let mut increment_manual = false;
+        let mode = match (&base_mode, manual_current) {
+            (ftng_core::ops::rename::RenameMode::Manual { author, header, .. }, Some(datetime)) => {
+                ftng_core::ops::rename::RenameMode::Manual {
+                    datetime,
+                    author: author.clone(),
+                    header: header.clone(),
+                }
+            }
+            (other, _) => other.clone(),
+        };
+        match ftng_core::ops::rename::rename_with_mode(&path, &mode, args.dry_run, args.force) {
             Ok(outcome) => {
+                increment_manual = !outcome.kept_name_date;
                 if outcome.changed {
-                    if let Some(tag) = outcome.date_source {
-                        eprintln!(
-                            "ftng: '{}' using tag '{tag}' for date-time-in-the-name",
-                            path.display()
-                        );
+                    if let Some(tag) = outcome.date_source.as_deref() {
+                        match tag {
+                            "manual" => eprintln!(
+                                "ftng: '{}' using manual date for date-time-in-the-name",
+                                path.display()
+                            ),
+                            "shift-time" => eprintln!(
+                                "ftng: '{}' shifted date-time from the standard name",
+                                path.display()
+                            ),
+                            _ => eprintln!(
+                                "ftng: '{}' using tag '{tag}' for date-time-in-the-name",
+                                path.display()
+                            ),
+                        }
                     } else if outcome.kept_name_date {
                         eprintln!(
                             "ftng: '{}' using date-time from the existing standard name",
                             path.display()
                         );
+                    } else if matches!(base_mode, ftng_core::ops::rename::RenameMode::Clean { .. })
+                    {
+                        eprintln!("ftng: '{}' cleaned standard name", path.display());
                     }
+                } else if matches!(base_mode, ftng_core::ops::rename::RenameMode::Clean { .. }) {
+                    eprintln!(
+                        "ftng: '{}' already original name; keeping unchanged",
+                        path.display()
+                    );
                 } else {
                     eprintln!(
                         "ftng: '{}' already standard name; keeping unchanged",
@@ -196,6 +317,13 @@ fn run_rename(args: RenameArgs) -> Result<()> {
             Err(err) => {
                 errors += 1;
                 eprintln!("ftng: {err}");
+            }
+        }
+        if increment_manual && let Some(current) = manual_current {
+            manual_current = current.checked_add_signed(Duration::seconds(manual_step));
+            if manual_current.is_none() {
+                errors += 1;
+                eprintln!("ftng: manual date-time overflow");
             }
         }
     }
