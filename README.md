@@ -7,7 +7,7 @@
 пишет [`etng`](https://github.com/AndrewBiz/etng); Ruby, Cucumber и
 обязательный exiftool не нужны.
 
-Статус: **0.3.1, все семь команд, argv0-алиасы и `--undo`**.
+Статус: **0.4.0, все семь команд, argv0-алиасы и `--undo`**.
 отдельными OpenSpec-изменениями.
 
 ## Идея
@@ -31,17 +31,17 @@ YYYYmmdd-HHMMSS_AAA ORIGINAL.EXT
 ## Установка
 
 ```bash
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.3.1/ftng-0.3.1-x86_64-unknown-linux-musl.tar.gz
-tar xzf ftng-0.3.1-x86_64-unknown-linux-musl.tar.gz
-install -m755 ftng-0.3.1-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.4.0/ftng-0.4.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf ftng-0.4.0-x86_64-unknown-linux-musl.tar.gz
+install -m755 ftng-0.4.0-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 ```
 
 Windows x64:
 
 ```powershell
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.3.1/ftng-0.3.1-x86_64-pc-windows-gnu.zip
-Expand-Archive ftng-0.3.1-x86_64-pc-windows-gnu.zip -DestinationPath .
-.\ftng-0.3.1-x86_64-pc-windows-gnu\ftng.exe --version
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.4.0/ftng-0.4.0-x86_64-pc-windows-gnu.zip
+Expand-Archive ftng-0.4.0-x86_64-pc-windows-gnu.zip -DestinationPath .
+.\ftng-0.4.0-x86_64-pc-windows-gnu\ftng.exe --version
 ```
 
 Нужен Windows 10/11 (UCRT).
@@ -88,6 +88,9 @@ cargo run -p xtask -- dist
 `xtask dist` собирает Linux musl и Windows gnu архивы, делает strip и кладёт
 `.tar.gz`, `.zip` и `.sha256` в `dist/`. Нужны Linux-хост, mingw-w64, `tar`,
 `zip`, `sha256sum`.
+
+Пуш тега `v*` запускает `.github/workflows/release.yml`: проверяет версию,
+собирает ассеты, проверяет checksums и публикует GitHub Release.
 
 Изменения — только через OpenSpec:
 

@@ -20,4 +20,5 @@
 3. `cargo run -p xtask -- dist`; проверить `sha256sum -c *.sha256` в `dist/`.
 4. Merge `release/v<version>` в `master`, tag на merged commit, push both
    remotes.
-5. `gh release create` с четырьмя ассетами и release notes.
+5. Пуш тега `v*` запускает release workflow; он собирает четыре ассета и
+   публикует/обновляет GitHub Release.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-11-28
+
+### Добавлено
+
+- GitHub Actions release workflow по тегу `v*`: version guard, сборка
+  Linux musl + Windows gnu, checksums, artifact upload и публикация релиза.
+
 ## 0.3.1 — 2026-11-28
 
 ### Исправлено
