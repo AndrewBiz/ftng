@@ -1,6 +1,7 @@
 //! Bootstrap CLI contract tests.
 
-use std::process::Command;
+use std::io::Write;
+use std::process::{Command, Stdio};
 
 fn bin() -> &'static str {
     env!("CARGO_BIN_EXE_ftng")
@@ -30,7 +31,7 @@ fn help_lists_planned_commands() {
 
 #[test]
 fn placeholder_command_fails_explicitly() {
-    let output = Command::new(bin()).arg("move").output().unwrap();
+    let output = Command::new(bin()).arg("backup").output().unwrap();
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("not implemented yet"),
@@ -216,4 +217,96 @@ fn rename_manual_keeps_standard_date_and_does_not_advance() {
     );
     assert!(standard.exists());
     assert!(dir.path().join("20171029-204805_ANB a.jpg").exists());
+}
+
+fn run_with_stdin(args: &[&str], input: &str) -> std::process::Output {
+    let mut child = Command::new(bin())
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn move_moves_files_to_target() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let source = dir.path().join("photo.JPG");
+    std::fs::write(&source, b"x").unwrap();
+    let output = run_with_stdin(
+        &["move", target.to_str().unwrap()],
+        &format!("{}\n", source.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(target.join("photo.JPG").exists());
+    assert!(!source.exists());
+    assert!(String::from_utf8_lossy(&output.stdout).contains("photo.JPG"));
+}
+
+#[test]
+fn move_arranges_raw_and_video() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let raw = dir.path().join("a.CR2");
+    let video = dir.path().join("b.MTS");
+    std::fs::write(&raw, b"r").unwrap();
+    std::fs::write(&video, b"v").unwrap();
+    let input = format!("{}\n{}\n", raw.display(), video.display());
+    let output = run_with_stdin(&["move", "--arrange", target.to_str().unwrap()], &input);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(target.join("RAW/a.CR2").exists());
+    assert!(target.join("VIDEO/b.MTS").exists());
+}
+
+#[test]
+fn move_dry_run_does_not_touch_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let source = dir.path().join("photo.CR2");
+    std::fs::write(&source, b"x").unwrap();
+    let output = run_with_stdin(
+        &["move", "--dry-run", "--arrange", target.to_str().unwrap()],
+        &format!("{}\n", source.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(source.exists());
+    assert!(!target.join("RAW").exists());
+}
+
+#[test]
+fn move_rejects_missing_target() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("photo.JPG");
+    std::fs::write(&source, b"x").unwrap();
+    let target = dir.path().join("missing");
+    let output = run_with_stdin(
+        &["move", target.to_str().unwrap()],
+        &format!("{}\n", source.display()),
+    );
+    assert!(!output.status.success());
+    assert!(source.exists());
 }

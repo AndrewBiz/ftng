@@ -27,7 +27,7 @@ enum Command {
     /// Rename files to the ftng standard name.
     Rename(RenameArgs),
     /// Move files to a target folder.
-    Move,
+    Move(MoveArgs),
     /// Copy files to a backup folder.
     Backup,
     /// Set DateTimeOriginal/CreateDate from the name.
@@ -96,6 +96,25 @@ struct RenameArgs {
     force: bool,
 }
 
+#[derive(Debug, Args, Default)]
+struct MoveArgs {
+    /// Target folder. Defaults to the current directory.
+    #[arg(value_name = "TARGET_FOLDER")]
+    target: Option<PathBuf>,
+
+    /// Put raw images in RAW/ and video in VIDEO/.
+    #[arg(short = 'a', long)]
+    arrange: bool,
+
+    /// Print planned moves without touching the filesystem.
+    #[arg(long)]
+    dry_run: bool,
+
+    /// Allow replacing an existing target.
+    #[arg(long)]
+    force: bool,
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     if cli.debug {
@@ -120,7 +139,8 @@ fn run(cli: Cli) -> Result<()> {
     match command {
         Command::Ls(args) => run_ls(args),
         Command::Rename(args) => run_rename(args),
-        Command::Move | Command::Backup | Command::Fixdto | Command::Fixfmd | Command::Gettags => {
+        Command::Move(args) => run_move(args),
+        Command::Backup | Command::Fixdto | Command::Fixfmd | Command::Gettags => {
             bail!("command is not implemented yet")
         }
     }
@@ -337,4 +357,62 @@ fn run_rename(args: RenameArgs) -> Result<()> {
         bail!("{errors} file(s) failed");
     }
     Ok(())
+}
+
+fn run_move(args: MoveArgs) -> Result<()> {
+    let target = args.target.unwrap_or_else(|| PathBuf::from("."));
+    let targets = ftng_core::ops::r#move::MoveTargets::new(&target, args.arrange, args.dry_run)
+        .map_err(anyhow::Error::new)?;
+    let inputs = read_stdin_paths("move")?;
+
+    let stdout = std::io::stdout();
+    let mut output = BufWriter::new(stdout.lock());
+    let mut errors = 0usize;
+    for path in inputs {
+        match ftng_core::ops::r#move::move_one(&path, &targets, args.dry_run, args.force) {
+            Ok(outcome) => {
+                if let Err(err) = writeln!(output, "{}", outcome.target.display()) {
+                    if err.kind() == ErrorKind::BrokenPipe {
+                        let _ = targets.finish();
+                        return Ok(());
+                    }
+                    return Err(err).context("writing move output");
+                }
+            }
+            Err(err) => {
+                errors += 1;
+                eprintln!("ftng: {err}");
+            }
+        }
+    }
+    if let Err(err) = targets.finish() {
+        errors += 1;
+        eprintln!("ftng: {err}");
+    }
+    if let Err(err) = output.flush() {
+        if err.kind() == ErrorKind::BrokenPipe {
+            return Ok(());
+        }
+        return Err(err).context("flushing move output");
+    }
+    if errors > 0 {
+        bail!("{errors} file(s) failed");
+    }
+    Ok(())
+}
+
+fn read_stdin_paths(operation: &str) -> Result<Vec<PathBuf>> {
+    if std::io::stdin().is_terminal() {
+        bail!("{operation} expects paths on stdin");
+    }
+    let stdin = std::io::stdin();
+    let mut inputs = Vec::new();
+    for line in stdin.lock().lines() {
+        let line = line.context("reading stdin")?;
+        let line = line.trim();
+        if !line.is_empty() {
+            inputs.push(PathBuf::from(line));
+        }
+    }
+    Ok(inputs)
 }
