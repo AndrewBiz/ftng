@@ -8,7 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-etng-core = { git = "https://github.com/AndrewBiz/etng", tag = "v0.30.0" }
+etng-core = { git = "https://github.com/AndrewBiz/etng", tag = "v0.31.0" }
 chrono.workspace = true
 regex.workspace = true
 glob.workspace = true
