@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.3 — 2026-11-28
+
+### Добавлено
+
+- `ftng backup [-b DIR]`: копирование с сохранением mtime/atime, default
+  `./backup`, passthrough исходных путей, `--dry-run`, `--force`.
+- Атомарная копия через temp-файл; общий helper копирования для backup/move.
+- phtools backup-сценарии и CLI-тесты.
+
 ## 0.2.2 — 2026-11-28
 
 ### Добавлено

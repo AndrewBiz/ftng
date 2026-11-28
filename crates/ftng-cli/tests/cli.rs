@@ -31,7 +31,7 @@ fn help_lists_planned_commands() {
 
 #[test]
 fn placeholder_command_fails_explicitly() {
-    let output = Command::new(bin()).arg("backup").output().unwrap();
+    let output = Command::new(bin()).arg("fixdto").output().unwrap();
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("not implemented yet"),
@@ -220,8 +220,20 @@ fn rename_manual_keeps_standard_date_and_does_not_advance() {
 }
 
 fn run_with_stdin(args: &[&str], input: &str) -> std::process::Output {
-    let mut child = Command::new(bin())
-        .args(args)
+    run_with_stdin_at(None, args, input)
+}
+
+fn run_with_stdin_at(
+    cwd: Option<&std::path::Path>,
+    args: &[&str],
+    input: &str,
+) -> std::process::Output {
+    let mut command = Command::new(bin());
+    command.args(args);
+    if let Some(cwd) = cwd {
+        command.current_dir(cwd);
+    }
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -309,4 +321,73 @@ fn move_rejects_missing_target() {
     );
     assert!(!output.status.success());
     assert!(source.exists());
+}
+
+#[test]
+fn backup_default_dir_and_passthrough() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("photo.JPG");
+    std::fs::write(&source, b"x").unwrap();
+    let output = run_with_stdin_at(
+        Some(dir.path()),
+        &["backup"],
+        &format!("{}\n", source.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(dir.path().join("backup/photo.JPG").exists());
+    assert!(source.exists());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        source.to_str().unwrap()
+    );
+}
+
+#[test]
+fn backup_given_dir_and_dry_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("photo.JPG");
+    std::fs::write(&source, b"x").unwrap();
+    let backup = dir.path().join("nested/backup");
+    let output = run_with_stdin(
+        &["backup", "-b", backup.to_str().unwrap(), "--dry-run"],
+        &format!("{}\n", source.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(!backup.exists());
+    assert!(source.exists());
+
+    let output = run_with_stdin(
+        &["backup", "-b", backup.to_str().unwrap()],
+        &format!("{}\n", source.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(backup.join("photo.JPG").exists());
+}
+
+#[test]
+fn backup_refuses_overwrite_without_force() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("photo.JPG");
+    std::fs::write(&source, b"new").unwrap();
+    let backup = dir.path().join("backup");
+    std::fs::create_dir(&backup).unwrap();
+    std::fs::write(backup.join("photo.JPG"), b"old").unwrap();
+    let output = run_with_stdin(
+        &["backup", "-b", backup.to_str().unwrap()],
+        &format!("{}\n", source.display()),
+    );
+    assert!(!output.status.success());
+    assert_eq!(std::fs::read(backup.join("photo.JPG")).unwrap(), b"old");
 }

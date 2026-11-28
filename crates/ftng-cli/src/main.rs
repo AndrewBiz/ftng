@@ -29,7 +29,7 @@ enum Command {
     /// Move files to a target folder.
     Move(MoveArgs),
     /// Copy files to a backup folder.
-    Backup,
+    Backup(BackupArgs),
     /// Set DateTimeOriginal/CreateDate from the name.
     Fixdto,
     /// Set FileModifyDate from the name.
@@ -115,6 +115,21 @@ struct MoveArgs {
     force: bool,
 }
 
+#[derive(Debug, Args, Default)]
+struct BackupArgs {
+    /// Backup folder. Defaults to ./backup.
+    #[arg(short = 'b', long, default_value = "backup")]
+    backup: PathBuf,
+
+    /// Print planned copies without touching the filesystem.
+    #[arg(long)]
+    dry_run: bool,
+
+    /// Allow replacing an existing backup file.
+    #[arg(long)]
+    force: bool,
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     if cli.debug {
@@ -140,7 +155,8 @@ fn run(cli: Cli) -> Result<()> {
         Command::Ls(args) => run_ls(args),
         Command::Rename(args) => run_rename(args),
         Command::Move(args) => run_move(args),
-        Command::Backup | Command::Fixdto | Command::Fixfmd | Command::Gettags => {
+        Command::Backup(args) => run_backup(args),
+        Command::Fixdto | Command::Fixfmd | Command::Gettags => {
             bail!("command is not implemented yet")
         }
     }
@@ -415,4 +431,40 @@ fn read_stdin_paths(operation: &str) -> Result<Vec<PathBuf>> {
         }
     }
     Ok(inputs)
+}
+
+fn run_backup(args: BackupArgs) -> Result<()> {
+    let targets = ftng_core::ops::backup::BackupTargets::new(&args.backup, args.dry_run)
+        .map_err(anyhow::Error::new)?;
+    let inputs = read_stdin_paths("backup")?;
+
+    let stdout = std::io::stdout();
+    let mut output = BufWriter::new(stdout.lock());
+    let mut errors = 0usize;
+    for path in inputs {
+        match ftng_core::ops::backup::backup_one(&path, &targets, args.dry_run, args.force) {
+            Ok(outcome) => {
+                if let Err(err) = writeln!(output, "{}", outcome.source.display()) {
+                    if err.kind() == ErrorKind::BrokenPipe {
+                        return Ok(());
+                    }
+                    return Err(err).context("writing backup output");
+                }
+            }
+            Err(err) => {
+                errors += 1;
+                eprintln!("ftng: {err}");
+            }
+        }
+    }
+    if let Err(err) = output.flush() {
+        if err.kind() == ErrorKind::BrokenPipe {
+            return Ok(());
+        }
+        return Err(err).context("flushing backup output");
+    }
+    if errors > 0 {
+        bail!("{errors} file(s) failed");
+    }
+    Ok(())
 }
