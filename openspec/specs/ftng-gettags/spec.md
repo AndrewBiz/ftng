@@ -70,3 +70,11 @@ etng-core их прочитал.
 #### Scenario: MTS
 - **WHEN** MTS содержит MDPM 0xb9/0xba
 - **THEN** `GPSAltitude` не NIL, ref = `Below Sea Level`
+
+### Requirement: Array class
+
+`gettags` SHALL печатать `(Array)` для многозначных тегов etng.
+
+#### Scenario: Keywords
+- **WHEN** etng отдаёт `Keywords` как массив из двух значений
+- **THEN** строка содержит `(Array)` и значения через `, `
