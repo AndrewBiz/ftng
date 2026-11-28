@@ -6,5 +6,5 @@
 - [x] 1.4 CLI `ftng ls` с broken-pipe handling
 - [x] 1.5 Unit и CLI-тесты
 - [x] 1.6 README/docs contract
-- [ ] 1.7 Validate, merge, push
-- [ ] 1.8 Archive `add-ls`
+- [x] 1.7 Validate, merge PR #2, push
+- [x] 1.8 Archive `add-ls`
