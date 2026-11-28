@@ -292,6 +292,7 @@ fn class_name(name: &str, value: &Value) -> &'static str {
         Value::Int(_) => "Integer",
         Value::Float(_) => "Float",
         Value::Rational { .. } => "Rational",
+        Value::Array(_) => "Array",
     }
 }
 
@@ -393,6 +394,23 @@ mod tests {
         let text = render_report(Path::new("photo.jpg"), &report, false);
         assert!(text.contains("Путешествие"));
         assert!(!text.contains("Binary data"));
+    }
+
+    #[test]
+    fn array_values_use_array_class() {
+        let mut report = FileReport::default();
+        report.push(Tag::new(
+            "IPTC",
+            "IPTC",
+            "Keywords",
+            Value::Array(vec![
+                Value::Str("night".to_string()),
+                Value::Str("city".to_string()),
+            ]),
+        ));
+        let text = render_report(Path::new("photo.jpg"), &report, false);
+        assert!(text.contains("Keywords                    (Array)"));
+        assert!(text.contains("night, city"));
     }
 
     #[test]
