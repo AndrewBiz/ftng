@@ -32,16 +32,16 @@ YYYYmmdd-HHMMSS_AAA ORIGINAL.EXT
 
 ```bash
 curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.2/ftng-0.2.2-x86_64-unknown-linux-musl.tar.gz
-tar xzf ftng-0.2.1-x86_64-unknown-linux-musl.tar.gz
-install -m755 ftng-0.2.1-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
+tar xzf ftng-0.2.2-x86_64-unknown-linux-musl.tar.gz
+install -m755 ftng-0.2.2-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 ```
 
 Windows x64:
 
 ```powershell
 curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.2/ftng-0.2.2-x86_64-pc-windows-gnu.zip
-Expand-Archive ftng-0.2.1-x86_64-pc-windows-gnu.zip -DestinationPath .
-.\ftng-0.2.1-x86_64-pc-windows-gnu\ftng.exe --version
+Expand-Archive ftng-0.2.2-x86_64-pc-windows-gnu.zip -DestinationPath .
+.\ftng-0.2.2-x86_64-pc-windows-gnu\ftng.exe --version
 ```
 
 Нужен Windows 10/11 (UCRT).
