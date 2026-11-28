@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.8 — 2026-11-28
+
+### Добавлено
+
+- `ftng rename --undo` — совместимость с `ftstd --undo`, синоним `--clean`.
+- `xtask dist` — воспроизводимая сборка Linux musl + Windows gnu архивов,
+  strip, `.sha256`; Linux-архив содержит alias-installer.
+
+### Исправлено
+
+- stdin больше не обрезает пробелы в начале/конце пути.
+- Временные файлы move/backup используют короткое имя и не ломаются на
+  длинных basename.
+
+### Тесты
+
+- `--undo` и `ftstd --undo`; Unicode, длинное имя, duplicate basename,
+  leading-space путь.
+
 ## 0.2.7 — 2026-11-28
 
 ### Добавлено

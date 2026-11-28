@@ -7,7 +7,7 @@
 пишет [`etng`](https://github.com/AndrewBiz/etng); Ruby, Cucumber и
 обязательный exiftool не нужны.
 
-Статус: **0.2.7, все семь команд + argv0-алиасы**.
+Статус: **0.2.8, все семь команд, argv0-алиасы и `--undo`**.
 отдельными OpenSpec-изменениями.
 
 ## Идея
@@ -31,7 +31,7 @@ YYYYmmdd-HHMMSS_AAA ORIGINAL.EXT
 ## Установка
 
 ```bash
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.7/ftng-0.2.7-x86_64-unknown-linux-musl.tar.gz
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.8/ftng-0.2.8-x86_64-unknown-linux-musl.tar.gz
 tar xzf ftng-0.2.2-x86_64-unknown-linux-musl.tar.gz
 install -m755 ftng-0.2.2-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 ```
@@ -39,7 +39,7 @@ install -m755 ftng-0.2.2-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 Windows x64:
 
 ```powershell
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.7/ftng-0.2.7-x86_64-pc-windows-gnu.zip
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.8/ftng-0.2.8-x86_64-pc-windows-gnu.zip
 Expand-Archive ftng-0.2.2-x86_64-pc-windows-gnu.zip -DestinationPath .
 .\ftng-0.2.2-x86_64-pc-windows-gnu\ftng.exe --version
 ```
@@ -60,7 +60,7 @@ cargo build --release --target x86_64-pc-windows-gnu
 ## Команды
 
 - `ftng ls` — список поддерживаемых файлов (`-R`, `--range`, `--supported-types`);
-- `ftng rename` — `-a`, `--clean`, `--shift-time`, `--manual-date`,
+- `ftng rename` — `-a`, `--clean`, `--undo`, `--shift-time`, `--manual-date`,
   `--header`, `--tag`, `--dry-run`, `--force`;
 - `ftng move` — перенос с `-a/--arrange` в `VIDEO`/`RAW`, `--dry-run`,
   `--force`;
@@ -82,7 +82,12 @@ scripts/install-aliases.sh ~/.local/bin/ftng
 cargo test --workspace
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
+cargo run -p xtask -- dist
 ```
+
+`xtask dist` собирает Linux musl и Windows gnu архивы, делает strip и кладёт
+`.tar.gz`, `.zip` и `.sha256` в `dist/`. Нужны Linux-хост, mingw-w64, `tar`,
+`zip`, `sha256sum`.
 
 Изменения — только через OpenSpec:
 

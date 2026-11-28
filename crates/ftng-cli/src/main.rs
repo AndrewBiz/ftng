@@ -76,6 +76,10 @@ struct RenameArgs {
     #[arg(short = 'c', long)]
     clean: bool,
 
+    /// Rename back to the original name (ftools ftstd --undo compatibility).
+    #[arg(long, conflicts_with_all = ["author", "clean", "tag", "shift_time", "manual_date", "header"])]
+    undo: bool,
+
     /// Shift the date in a standard name by SECONDS.
     #[arg(short = 's', long)]
     shift_time: Option<i64>,
@@ -253,12 +257,13 @@ fn run_rename(args: RenameArgs) -> Result<()> {
             None => None,
         };
 
-    if args.clean {
+    let clean_mode = args.clean || args.undo;
+    if clean_mode {
         if author.is_some() || manual_datetime.is_some() || args.tag.is_some() {
-            bail!("--clean cannot be combined with -a, -t or -m");
+            bail!("--clean/--undo cannot be combined with -a, -t or -m");
         }
         if args.shift_time.is_some() {
-            bail!("--clean cannot be combined with -s");
+            bail!("--clean/--undo cannot be combined with -s");
         }
     } else if manual_datetime.is_some() {
         if author.is_none() {
@@ -282,7 +287,7 @@ fn run_rename(args: RenameArgs) -> Result<()> {
         bail!("rename needs -a, --clean, --shift-time or --manual-date");
     }
 
-    let base_mode = if args.clean {
+    let base_mode = if clean_mode {
         ftng_core::ops::rename::RenameMode::Clean {
             header: args.header.clone(),
         }
@@ -318,7 +323,7 @@ fn run_rename(args: RenameArgs) -> Result<()> {
         let mut inputs = Vec::new();
         for line in stdin.lock().lines() {
             let line = line.context("reading stdin")?;
-            let line = line.trim();
+            let line = line.strip_suffix('\r').unwrap_or(&line);
             if !line.is_empty() {
                 inputs.push(PathBuf::from(line));
             }
@@ -464,7 +469,7 @@ fn read_stdin_paths(operation: &str) -> Result<Vec<PathBuf>> {
     let mut inputs = Vec::new();
     for line in stdin.lock().lines() {
         let line = line.context("reading stdin")?;
-        let line = line.trim();
+        let line = line.strip_suffix('\r').unwrap_or(&line);
         if !line.is_empty() {
             inputs.push(PathBuf::from(line));
         }

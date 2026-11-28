@@ -1,7 +1,7 @@
 //! Bootstrap CLI contract tests.
 
 use chrono::TimeZone;
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::process::{Command, Stdio};
 
 fn bin() -> &'static str {
@@ -229,12 +229,9 @@ fn run_with_stdin_at(
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.as_bytes())
-        .unwrap();
+    if let Err(err) = child.stdin.take().unwrap().write_all(input.as_bytes()) {
+        assert_eq!(err.kind(), ErrorKind::BrokenPipe, "write stdin: {err}");
+    }
     child.wait_with_output().unwrap()
 }
 
@@ -486,4 +483,125 @@ fn argv0_alias_version_flag() {
         String::from_utf8_lossy(&output.stdout).trim(),
         format!("ftng {}", env!("CARGO_PKG_VERSION"))
     );
+}
+
+#[test]
+fn rename_undo_restores_original_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("20130108-124145_ANB DSC03455.JPG");
+    std::fs::write(&source, b"").unwrap();
+    let output = Command::new(bin())
+        .args(["rename", "--undo", source.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(dir.path().join("DSC03455.JPG").exists());
+    assert!(!source.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn ftstd_alias_undo_restores_original_name() {
+    use std::os::unix::fs::symlink;
+
+    let dir = tempfile::tempdir().unwrap();
+    let alias = dir.path().join("ftstd");
+    symlink(bin(), &alias).unwrap();
+    let source = dir.path().join("20130108-124145_ANB DSC03455.JPG");
+    std::fs::write(&source, b"").unwrap();
+    let output = Command::new(&alias)
+        .args(["--undo", source.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(dir.path().join("DSC03455.JPG").exists());
+}
+
+#[test]
+fn move_preserves_leading_space_path_from_stdin() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let name = " leading .jpg";
+    let source = dir.path().join(name);
+    std::fs::write(&source, b"x").unwrap();
+    let output = run_with_stdin(
+        &["move", target.to_str().unwrap()],
+        &format!("{}\n", source.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(target.join(name).exists());
+}
+
+#[test]
+fn move_duplicate_basenames_keeps_first_and_reports_second() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let first = dir.path().join("a/photo.JPG");
+    let second = dir.path().join("b/photo.JPG");
+    std::fs::create_dir_all(first.parent().unwrap()).unwrap();
+    std::fs::create_dir_all(second.parent().unwrap()).unwrap();
+    std::fs::write(&first, b"first").unwrap();
+    std::fs::write(&second, b"second").unwrap();
+    let input = format!("{}\n{}\n", first.display(), second.display());
+    let output = run_with_stdin(&["move", target.to_str().unwrap()], &input);
+    assert!(!output.status.success());
+    assert_eq!(std::fs::read(target.join("photo.JPG")).unwrap(), b"first");
+    assert!(second.exists());
+}
+
+#[test]
+fn backup_handles_unicode_and_long_names() {
+    let dir = tempfile::tempdir().unwrap();
+    let unicode = dir.path().join("фото.jpg");
+    let long = dir.path().join(format!("{}.JPG", "a".repeat(180)));
+    std::fs::write(&unicode, b"u").unwrap();
+    std::fs::write(&long, b"l").unwrap();
+    let backup = dir.path().join("backup");
+    let input = format!("{}\n{}\n", unicode.display(), long.display());
+    let output = run_with_stdin(&["backup", "-b", backup.to_str().unwrap()], &input);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(backup.join("фото.jpg").exists());
+    assert!(backup.join(format!("{}.JPG", "a".repeat(180))).exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn move_reports_readonly_target_without_losing_source() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let source = dir.path().join("photo.JPG");
+    std::fs::write(&source, b"x").unwrap();
+    let mut perms = std::fs::metadata(&target).unwrap().permissions();
+    perms.set_mode(0o555);
+    std::fs::set_permissions(&target, perms).unwrap();
+    let output = run_with_stdin(
+        &["move", target.to_str().unwrap()],
+        &format!("{}\n", source.display()),
+    );
+    let mut perms = std::fs::metadata(&target).unwrap().permissions();
+    perms.set_mode(0o755);
+    std::fs::set_permissions(&target, perms).unwrap();
+    assert!(!output.status.success());
+    assert!(source.exists());
 }
