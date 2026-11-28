@@ -4,5 +4,5 @@
 - [x] 1.2 Implement build/strip/package/checksum
 - [x] 1.3 Include alias installer in Linux package
 - [x] 1.4 Ignore dist and document command
-- [ ] 1.5 Run dist on release version, verify archives
-- [ ] 1.6 Validate, PR/CI, merge, archive `add-dist-automation`
+- [x] 1.5 Run dist on release version, verify archives
+- [x] 1.6 Validate, PR #12/CI, merge, archive `add-dist-automation`
