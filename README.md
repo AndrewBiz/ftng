@@ -30,7 +30,13 @@ YYYYmmdd-HHMMSS_AAA ORIGINAL.EXT
 
 ## Установка
 
-Пока доступна сборка из исходников:
+```bash
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.1.0/ftng-0.1.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf ftng-0.1.0-x86_64-unknown-linux-musl.tar.gz
+install -m755 ftng-0.1.0-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
+```
+
+Или из исходников:
 
 ```bash
 cargo build --release
