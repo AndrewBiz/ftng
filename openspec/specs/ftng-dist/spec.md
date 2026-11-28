@@ -29,5 +29,13 @@ SHALL содержать `ftng.exe`.
 Каждый архив SHALL иметь `.sha256`, проверяемый `sha256sum -c`.
 
 #### Scenario: Verify
-- **WHEN** `sha256sum -c *.sha256`
+- **WHEN** `sha256sum -c *.sha256` запущен в `dist/`
 - **THEN** обе суммы OK
+
+### Requirement: Clean dist
+
+`dist` MUST удалять прежние `ftng-*` артефакты перед упаковкой.
+
+#### Scenario: Rebuild
+- **WHEN** dist запущен повторно с новой версией
+- **THEN** в `dist/` не остаются архивы и checksums старой версии

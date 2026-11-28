@@ -34,6 +34,7 @@ fn dist() -> Result<(), String> {
         .to_path_buf();
     let dist = root.join("dist");
     fs::create_dir_all(&dist).map_err(|err| format!("create {}: {err}", dist.display()))?;
+    clean_dist(&dist)?;
 
     let linux_target = "x86_64-unknown-linux-musl";
     let windows_target = "x86_64-pc-windows-gnu";
@@ -103,6 +104,23 @@ fn dist() -> Result<(), String> {
     for archive in [&linux_archive, &windows_archive] {
         println!("  {}", archive.display());
         println!("  {}.sha256", archive.display());
+    }
+    Ok(())
+}
+
+fn clean_dist(dist: &Path) -> Result<(), String> {
+    for entry in fs::read_dir(dist).map_err(|err| format!("read {}: {err}", dist.display()))? {
+        let entry = entry.map_err(|err| format!("read dist entry: {err}"))?;
+        let name = entry.file_name();
+        if !name.to_string_lossy().starts_with("ftng-") {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_dir() {
+            fs::remove_dir_all(&path).map_err(|err| format!("remove {}: {err}", path.display()))?;
+        } else {
+            fs::remove_file(&path).map_err(|err| format!("remove {}: {err}", path.display()))?;
+        }
     }
     Ok(())
 }
