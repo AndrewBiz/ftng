@@ -60,7 +60,10 @@ warnings and diagnostics go to stderr.
   audio to the root; `--dry-run`, `--force`. Unsupported extensions are
   per-file errors. Cross-device moves copy with mtime preservation and remove
   the source only after success.
-- `ftng backup` — filter; copies paths to backup folder.
+- `ftng backup` — filter; copies paths from stdin to `-b/--backup DIR`
+  (default `./backup`). Backup dir is created recursively. Copies preserve
+  mtime/atime; stdout passes through the original source paths. `--dry-run`,
+  `--force`; collision is an error without `--force`.
 - `ftng fixdto` — sink; writes DTO/CreateDate.
 - `ftng fixfmd` — filter; sets mtime.
 - `ftng gettags` — sink; prints tags.
@@ -93,8 +96,10 @@ CR2. Use `--types=phtools` for strict phtools compatibility.
   removes them when empty after the batch. Collision is an error unless
   `--force`; `--dry-run` creates/removes nothing. A cross-filesystem move uses
   copy + temp rename and preserves mtime/atime.
-- `backup`: creates the backup directory; preserves mtime; no overwrite unless
-  `--force`.
+- `backup`: creates the backup directory recursively; copies to a temp file,
+  preserves mtime/atime, then renames into place. It is a filter: stdout is the
+  original input path, not the backup path. Existing backup is an error unless
+  `--force`; `--dry-run` creates/copies nothing.
 - `fixdto`: writes `DateTimeOriginal`; writes `CreateDate` only if it already
   exists; `-N/--no-run` is dry-run.
 - `fixfmd`: sets `FileModifyDate` from the name.
