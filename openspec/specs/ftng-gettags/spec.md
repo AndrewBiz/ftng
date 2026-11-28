@@ -78,3 +78,12 @@ etng-core их прочитал.
 #### Scenario: Keywords
 - **WHEN** etng отдаёт `Keywords` как массив из двух значений
 - **THEN** строка содержит `(Array)` и значения через `, `
+
+### Requirement: Native MOV GPS
+
+`gettags` SHALL показывать GPS-поля MOV из нативных тегов etng.
+
+#### Scenario: MOV with GPS
+- **WHEN** etng отдаёт `GPS:GPSLatitude` и `GPS:GPSPosition`
+- **THEN** `GpsCreated` содержит значения, без ручного разбора
+  `GPSCoordinates`
