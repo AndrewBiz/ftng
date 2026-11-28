@@ -11,3 +11,7 @@ repository.workspace = true
 etng-core = { git = "https://github.com/AndrewBiz/etng", tag = "v0.28.1" }
 chrono.workspace = true
 regex.workspace = true
+glob.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
