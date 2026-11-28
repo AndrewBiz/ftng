@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 — 2026-11-28
+
+### Добавлено
+
+- `ftng move [TARGET_FOLDER]` с `-a/--arrange`, `--dry-run`, `--force`.
+- Раскладка RAW/VIDEO, удаление пустых подкаталогов, CR2 как RAW.
+- Cross-device fallback: copy + mtime + удаление source после успеха.
+- CLI/unit-тесты и phtools move-сценарии.
+
 ## 0.2.1 — 2026-11-28
 
 ### Добавлено

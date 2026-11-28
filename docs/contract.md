@@ -55,7 +55,11 @@ warnings and diagnostics go to stderr.
   Modes: `-a NICK` (standard), `-c/--clean`, `-s/--shift-time SECONDS`,
   `-m/--manual-date YYYYmmdd-HHMMSS -a NICK`; `-H/--header TEXT`,
   `-t/--tag TAG`; `--dry-run`, `--force`.
-- `ftng move` — filter; moves paths to target folder.
+- `ftng move` — filter; moves paths from stdin into an existing target folder
+  (default `.`). `--arrange` sends RAW to `RAW/`, video to `VIDEO/`, images and
+  audio to the root; `--dry-run`, `--force`. Unsupported extensions are
+  per-file errors. Cross-device moves copy with mtime preservation and remove
+  the source only after success.
 - `ftng backup` — filter; copies paths to backup folder.
 - `ftng fixdto` — sink; writes DTO/CreateDate.
 - `ftng fixfmd` — filter; sets mtime.
@@ -85,8 +89,10 @@ CR2. Use `--types=phtools` for strict phtools compatibility.
   mode is kept unchanged and does not advance the manual clock (phtools
   behaviour). Collision is an error unless `--force`; all modes honour
   `--dry-run`.
-- `move`: `--arrange` sends video to `VIDEO/`, raw to `RAW/`, normal images and
-  audio to the target root; empty `VIDEO`/`RAW` are removed.
+- `move`: target must already exist; `--arrange` creates `RAW/`/`VIDEO/` and
+  removes them when empty after the batch. Collision is an error unless
+  `--force`; `--dry-run` creates/removes nothing. A cross-filesystem move uses
+  copy + temp rename and preserves mtime/atime.
 - `backup`: creates the backup directory; preserves mtime; no overwrite unless
   `--force`.
 - `fixdto`: writes `DateTimeOriginal`; writes `CreateDate` only if it already
