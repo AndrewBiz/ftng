@@ -6,5 +6,5 @@
 - [x] 1.4 Unit + CLI tests
 - [x] 1.5 phtools fixture tag-name check
 - [x] 1.6 README/docs/CHANGELOG
-- [ ] 1.7 Validate, PR/CI, merge, release v0.2.6
-- [ ] 1.8 Archive `add-gettags`
+- [x] 1.7 Validate, PR #10/CI, merge, release v0.2.6
+- [x] 1.8 Archive `add-gettags`
