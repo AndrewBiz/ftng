@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 — 2026-11-28
+
+### Исправлено
+
+- `gettags` заполняет GPS-группу видео из `GPSCoordinates` и отдельных
+  GPS-тегов; ref-поля печатаются как `North`/`South`, `East`/`West`.
+- Печатные UTF-8 значения в `Value::Bytes` (например, `Keywords`) больше не
+  выводятся как `(Binary data …)`.
+- MTS без native-высоты по-прежнему даёт `GPSAltitude NIL` — ограничение etng.
+
 ## 0.3.0 — 2026-11-28
 
 ### Добавлено
