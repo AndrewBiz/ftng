@@ -6,6 +6,7 @@
 use std::path::Path;
 
 pub mod contract;
+pub mod ops;
 
 pub use etng_core;
 

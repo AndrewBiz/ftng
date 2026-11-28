@@ -7,8 +7,8 @@
 пишет [`etng`](https://github.com/AndrewBiz/etng); Ruby, Cucumber и
 обязательный exiftool не нужны.
 
-Статус: **bootstrap / 0.1.0** — каркас проекта, CLI и контракт. Команды
-подключаются отдельными OpenSpec-изменениями.
+Статус: **0.1.0, реализован `ls`**. Остальные команды подключаются
+отдельными OpenSpec-изменениями.
 
 ## Идея
 
@@ -37,15 +37,15 @@ cargo build --release
 ./target/release/ftng --help
 ```
 
-## Команды (план)
+## Команды
 
-- `ftng ls` — список поддерживаемых файлов;
-- `ftng rename` — стандартное имя, clean/shift/manual;
-- `ftng move` — перенос с `VIDEO`/`RAW`;
-- `ftng backup` — копия с сохранением mtime;
-- `ftng fixdto` — даты из имени в EXIF;
-- `ftng fixfmd` — mtime из имени;
-- `ftng gettags` — теги файла.
+- `ftng ls` — список поддерживаемых файлов (`-R`, `--range`, `--supported-types`);
+- `ftng rename` — стандартное имя, clean/shift/manual (в разработке);
+- `ftng move` — перенос с `VIDEO`/`RAW` (в разработке);
+- `ftng backup` — копия с сохранением mtime (в разработке);
+- `ftng fixdto` — даты из имени в EXIF (в разработке);
+- `ftng fixfmd` — mtime из имени (в разработке);
+- `ftng gettags` — теги файла (в разработке).
 
 Алиасы `ftls`, `ftstd`, `phls`, `phrename` и т.д. появятся в change
 `add-cli-compat`.

@@ -48,6 +48,8 @@ All commands are pipe-friendly. Paths go to stdout, one per line; progress,
 warnings and diagnostics go to stderr.
 
 - `ftng ls` — source; scans directories/masks, `-R`, `--range`.
+  Results are sorted case-insensitively, hidden files are skipped, duplicate
+  paths are removed, and `--supported-types` prints the accepted extensions.
 - `ftng rename` — filter; reads paths from stdin or one path argument.
 - `ftng move` — filter; moves paths to target folder.
 - `ftng backup` — filter; copies paths to backup folder.
