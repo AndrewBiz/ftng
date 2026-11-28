@@ -36,11 +36,25 @@ tar xzf ftng-0.2.0-x86_64-unknown-linux-musl.tar.gz
 install -m755 ftng-0.2.0-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 ```
 
+Windows x64:
+
+```powershell
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.1/ftng-0.2.1-x86_64-pc-windows-gnu.zip
+Expand-Archive ftng-0.2.1-x86_64-pc-windows-gnu.zip -DestinationPath .
+.\ftng-0.2.1-x86_64-pc-windows-gnu\ftng.exe --version
+```
+
+Нужен Windows 10/11 (UCRT).
+
 Или из исходников:
 
 ```bash
 cargo build --release
 ./target/release/ftng --help
+
+# Windows x64 из Linux (mingw-w64)
+rustup target add x86_64-pc-windows-gnu
+cargo build --release --target x86_64-pc-windows-gnu
 ```
 
 ## Команды
