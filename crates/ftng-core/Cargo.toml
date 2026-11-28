@@ -1,0 +1,11 @@
+[package]
+name = "ftng-core"
+description = "Contract and workflow engine for ftng"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+etng-core = { git = "https://github.com/AndrewBiz/etng", tag = "v0.28.1" }
