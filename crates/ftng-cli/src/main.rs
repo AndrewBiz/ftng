@@ -1,7 +1,8 @@
 //! ftng command-line entry point.
 
+use std::ffi::{OsStr, OsString};
 use std::io::{BufRead, BufWriter, ErrorKind, IsTerminal, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
@@ -151,8 +152,25 @@ struct BackupArgs {
     force: bool,
 }
 
+const ALIASES: &[(&str, &str)] = &[
+    ("ftls", "ls"),
+    ("ftstd", "rename"),
+    ("phls", "ls"),
+    ("phrename", "rename"),
+    ("phmove", "move"),
+    ("phbackup", "backup"),
+    ("phfixdto", "fixdto"),
+    ("phfixfmd", "fixfmd"),
+    ("phgettags", "gettags"),
+];
+
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let (argv, alias) = normalize_argv(std::env::args_os().collect());
+    if alias.is_some() && argv.iter().skip(1).any(is_version_flag) {
+        println!("ftng {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
+    let cli = Cli::parse_from(argv);
     if cli.debug {
         env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("debug")).init();
     } else {
@@ -584,4 +602,59 @@ fn run_gettags(args: GettagsArgs) -> Result<()> {
         bail!("{errors} file(s) failed");
     }
     Ok(())
+}
+
+fn normalize_argv(mut argv: Vec<OsString>) -> (Vec<OsString>, Option<&'static str>) {
+    let Some(program) = argv.first().and_then(|arg| Path::new(arg).file_stem()) else {
+        return (argv, None);
+    };
+    let Some(command) = ALIASES
+        .iter()
+        .find(|(alias, _)| program == OsStr::new(alias))
+        .map(|(_, command)| *command)
+    else {
+        return (argv, None);
+    };
+    argv.insert(1, OsString::from(command));
+    (argv, Some(command))
+}
+
+fn is_version_flag(arg: &OsString) -> bool {
+    matches!(arg.to_str(), Some("-v" | "-V" | "--version"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_phtools_and_ftools_aliases() {
+        assert_eq!(normalize_argv(vec![OsString::from("phls")]).1, Some("ls"));
+        assert_eq!(
+            ALIASES
+                .iter()
+                .find(|(alias, _)| *alias == "phrename")
+                .map(|(_, command)| *command),
+            Some("rename")
+        );
+    }
+
+    #[test]
+    fn inserts_alias_subcommand() {
+        let argv = vec![
+            OsString::from("/usr/local/bin/phrename"),
+            OsString::from("-a"),
+            OsString::from("anb"),
+        ];
+        let (argv, alias) = normalize_argv(argv);
+        assert_eq!(alias, Some("rename"));
+        assert_eq!(argv[1], OsString::from("rename"));
+    }
+
+    #[test]
+    fn version_flag_is_recognized() {
+        assert!(is_version_flag(&OsString::from("-v")));
+        assert!(is_version_flag(&OsString::from("--version")));
+        assert!(!is_version_flag(&OsString::from("-a")));
+    }
 }

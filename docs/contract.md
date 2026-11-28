@@ -130,9 +130,21 @@ error and exits non-zero. `phtools` previously hid this failure.
 
 ## Compatibility aliases
 
-`ftls`, `ftstd`, `phls`, `phrename`, `phmove`, etc. dispatch to the same
-commands through argv0. Their phtools options remain valid; new options are
-additive.
+`ftls`, `ftstd`, `phls`, `phrename`, `phmove`, `phbackup`, `phfixdto`,
+`phfixfmd`, `phgettags` dispatch through argv0:
+
+- `ftls`/`phls` → `ls`
+- `ftstd`/`phrename` → `rename`
+- `phmove` → `move`
+- `phbackup` → `backup`
+- `phfixdto` → `fixdto`
+- `phfixfmd` → `fixfmd`
+- `phgettags` → `gettags`
+
+Aliases accept `-v`/`-V`/`--version`; `-h` shows the mapped command help.
+`scripts/install-aliases.sh [PATH/TO/ftng]` installs relative symlinks next to
+the binary. On Windows the same argv0 dispatch works if `ftng.exe` is invoked
+under an alias name; symlink installation is Unix-only.
 
 ## Deliberate non-goals for v0.1
 

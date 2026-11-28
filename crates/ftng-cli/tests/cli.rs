@@ -449,3 +449,41 @@ fn gettags_rejects_broken_file() {
     assert!(!output.status.success());
     assert!(!output.stderr.is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn argv0_alias_dispatches_to_command() {
+    use std::os::unix::fs::symlink;
+
+    let dir = tempfile::tempdir().unwrap();
+    let alias = dir.path().join("phls");
+    symlink(bin(), &alias).unwrap();
+    std::fs::write(dir.path().join("photo.JPG"), b"x").unwrap();
+    let output = Command::new(&alias).arg(dir.path()).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("photo.JPG"));
+}
+
+#[cfg(unix)]
+#[test]
+fn argv0_alias_version_flag() {
+    use std::os::unix::fs::symlink;
+
+    let dir = tempfile::tempdir().unwrap();
+    let alias = dir.path().join("phrename");
+    symlink(bin(), &alias).unwrap();
+    let output = Command::new(&alias).arg("-v").output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        format!("ftng {}", env!("CARGO_PKG_VERSION"))
+    );
+}
