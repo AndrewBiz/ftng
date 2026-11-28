@@ -1,7 +1,7 @@
 //! Bootstrap CLI contract tests.
 
 use chrono::TimeZone;
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::process::{Command, Stdio};
 
 fn bin() -> &'static str {
@@ -229,12 +229,9 @@ fn run_with_stdin_at(
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.as_bytes())
-        .unwrap();
+    if let Err(err) = child.stdin.take().unwrap().write_all(input.as_bytes()) {
+        assert_eq!(err.kind(), ErrorKind::BrokenPipe, "write stdin: {err}");
+    }
     child.wait_with_output().unwrap()
 }
 
