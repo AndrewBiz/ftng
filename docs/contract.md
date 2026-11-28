@@ -71,7 +71,9 @@ warnings and diagnostics go to stderr.
 - `ftng fixfmd` — filter; reads stdin, sets mtime from a full standard name
   in the local timezone. stdout passes the original paths through; atime and
   content are unchanged. `-N/--no-run` (alias `--dry-run`) plans only.
-- `ftng gettags` — sink; prints tags.
+- `ftng gettags` — sink; reads stdin and prints a phtools-style report of
+  selected tag groups; `--full_dump` prints system fields and all tags.
+  Missing/empty values are `NIL`/`EMPTY`; errors are per-file, exit 1.
 
 Broken pipe (`head`, `less`) is success, not a panic.
 
@@ -111,6 +113,10 @@ CR2. Use `--types=phtools` for strict phtools compatibility.
   explicitly.
 - `fixfmd`: sets mtime from the standard name; atime is preserved (phtools set
   it to now). `-N/--no-run` does not touch mtime.
+- `gettags`: phtools-style groups/classes, but not a byte-for-byte
+  MiniExiftool clone; etng values are rendered as `DateTime`, `String`,
+  `Integer`, `Float` or `Rational`. `--full_dump` includes compatibility
+  `ExifToolVersion`, system fields and all tags.
 - All mutating commands support `--dry-run`.
 
 MTS reading is supported; MTS date writing is not. `fixdto` reports a clear
