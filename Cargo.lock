@@ -239,8 +239,8 @@ dependencies = [
 
 [[package]]
 name = "etng-core"
-version = "0.30.0"
-source = "git+https://github.com/AndrewBiz/etng?tag=v0.30.0#b73ef82dd4ce887921d79be9489c07b2fbfbd21b"
+version = "0.31.0"
+source = "git+https://github.com/AndrewBiz/etng?tag=v0.31.0#a431e6773a3b0c8f94dd963d6b88cf90e85d4f01"
 dependencies = [
  "chrono",
  "etng-tags",
@@ -253,8 +253,8 @@ dependencies = [
 
 [[package]]
 name = "etng-tags"
-version = "0.30.0"
-source = "git+https://github.com/AndrewBiz/etng?tag=v0.30.0#b73ef82dd4ce887921d79be9489c07b2fbfbd21b"
+version = "0.31.0"
+source = "git+https://github.com/AndrewBiz/etng?tag=v0.31.0#a431e6773a3b0c8f94dd963d6b88cf90e85d4f01"
 
 [[package]]
 name = "fastrand"

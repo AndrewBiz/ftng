@@ -115,8 +115,6 @@ fn render_report(path: &Path, report: &FileReport, full_dump: bool) -> String {
             for name in *names {
                 if let Some(tag) = report.tags.iter().find(|tag| tag.name == *name) {
                     render_tag(&mut out, name, tag);
-                } else if let Some(value) = derived_gps(name, report) {
-                    writeln!(out, "  {:<27} {:<10} {value}", name, "(String)").unwrap();
                 } else {
                     writeln!(out, "  {:<27} NIL", name).unwrap();
                 }
@@ -214,75 +212,6 @@ fn tag_value(tag: &Tag) -> String {
     tag.value.display()
 }
 
-/// Fill phtools' GPS group from the QuickTime composite when individual GPS
-/// tags are not exposed by the native parser.
-fn derived_gps(name: &str, report: &FileReport) -> Option<String> {
-    if !matches!(
-        name,
-        "GPSPosition"
-            | "GPSLatitude"
-            | "GPSLatitudeRef"
-            | "GPSLongitude"
-            | "GPSLongitudeRef"
-            | "GPSAltitude"
-            | "GPSAltitudeRef"
-    ) {
-        return None;
-    }
-    let find = |tag_name: &str| {
-        report
-            .tags
-            .iter()
-            .find(|tag| tag.name == tag_name)
-            .map(tag_value)
-    };
-    let coordinates = find("GPSCoordinates");
-    let parts: Vec<&str> = coordinates
-        .as_deref()
-        .map(|value| value.splitn(3, ',').map(str::trim).collect())
-        .unwrap_or_default();
-    let lat = find("GPSLatitude").or_else(|| parts.first().map(|value| (*value).to_string()));
-    let lon = find("GPSLongitude").or_else(|| parts.get(1).map(|value| (*value).to_string()));
-    let altitude = find("GPSAltitude").or_else(|| parts.get(2).map(|value| (*value).to_string()));
-    match name {
-        "GPSPosition" => match (lat, lon) {
-            (Some(lat), Some(lon)) => Some(format!("{lat}, {lon}")),
-            _ => coordinates,
-        },
-        "GPSLatitude" => lat,
-        "GPSLongitude" => lon,
-        "GPSAltitude" => altitude,
-        "GPSLatitudeRef" => lat.and_then(|value| coordinate_ref(&value, "North", "South")),
-        "GPSLongitudeRef" => lon.and_then(|value| coordinate_ref(&value, "East", "West")),
-        "GPSAltitudeRef" => altitude.and_then(|value| {
-            if value.contains("Below Sea Level") {
-                Some("Below Sea Level".to_string())
-            } else if value.contains("Above Sea Level") {
-                Some("Above Sea Level".to_string())
-            } else {
-                None
-            }
-        }),
-        _ => None,
-    }
-}
-
-fn coordinate_ref(value: &str, positive: &str, negative: &str) -> Option<String> {
-    let last = value.split_whitespace().last()?;
-    let (positive_initial, negative_initial) = match positive {
-        "North" => ("N", "S"),
-        "East" => ("E", "W"),
-        _ => return None,
-    };
-    if last.eq_ignore_ascii_case(positive) || last.eq_ignore_ascii_case(positive_initial) {
-        Some(positive.to_string())
-    } else if last.eq_ignore_ascii_case(negative) || last.eq_ignore_ascii_case(negative_initial) {
-        Some(negative.to_string())
-    } else {
-        None
-    }
-}
-
 fn class_name(name: &str, value: &Value) -> &'static str {
     if is_date_tag(name) && matches!(value, Value::Str(_)) {
         return "DateTime";
@@ -362,16 +291,17 @@ mod tests {
     }
 
     #[test]
-    fn gps_coordinates_fill_default_gps_group() {
+    fn mov_gps_tags_are_rendered() {
         let mut report = FileReport::default();
-        report.push(Tag::new(
-            "QuickTime",
-            "Keys",
-            "GPSCoordinates",
-            Value::Str(
-                "55 deg 57' 53.64\" N, 37 deg 23' 54.24\" E, 189.216 m Above Sea Level".to_string(),
-            ),
-        ));
+        for (name, value) in [
+            ("GPSPosition", "55 deg 57' 53.64\" N, 37 deg 23' 54.24\" E"),
+            ("GPSLatitude", "55 deg 57' 53.64\" N"),
+            ("GPSLongitude", "37 deg 23' 54.24\" E"),
+            ("GPSAltitude", "189.216 m Above Sea Level"),
+            ("GPSAltitudeRef", "Above Sea Level"),
+        ] {
+            report.push(Tag::new("GPS", "GPS", name, Value::Str(value.to_string())));
+        }
         let text = render_report(Path::new("clip.mov"), &report, false);
         assert!(text.contains("GPSPosition"));
         assert!(text.contains("55 deg 57' 53.64\" N"));
