@@ -97,6 +97,12 @@ openspec validate <name> --strict
 openspec archive <name> -y
 ```
 
+## Версионирование
+
+До 1.0 CLI считается контрактом: новые команды, флаги и alias поднимают
+минорную версию, исправления — патч. Правило и release checklist:
+[docs/versioning.md](docs/versioning.md).
+
 ## Лицензия
 
 MIT. См. [LICENSE](LICENSE).
