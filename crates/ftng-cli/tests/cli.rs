@@ -27,7 +27,7 @@ fn help_lists_planned_commands() {
 
 #[test]
 fn placeholder_command_fails_explicitly() {
-    let output = Command::new(bin()).arg("rename").output().unwrap();
+    let output = Command::new(bin()).arg("move").output().unwrap();
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("not implemented yet"),
@@ -84,4 +84,41 @@ fn ls_supported_types_prints_cr2() {
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.lines().any(|line| line == "cr2"), "{text}");
     assert!(text.lines().any(|line| line == "jpg"), "{text}");
+}
+
+#[test]
+fn rename_changes_author_in_standard_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("20130108-124145_OLD DSC03455.JPG");
+    std::fs::write(&source, b"").unwrap();
+    let output = Command::new(bin())
+        .args(["rename", "-a", "anb", source.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let target = dir.path().join("20130108-124145_ANB DSC03455.JPG");
+    assert!(target.exists());
+    assert!(String::from_utf8_lossy(&output.stdout).contains("ANB"));
+}
+
+#[test]
+fn rename_dry_run_does_not_rename() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("20130108-124145_OLD DSC03455.JPG");
+    std::fs::write(&source, b"").unwrap();
+    let output = Command::new(bin())
+        .args(["rename", "--dry-run", "-a", "ANB", source.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(source.exists());
+    assert!(!dir.path().join("20130108-124145_ANB DSC03455.JPG").exists());
 }
