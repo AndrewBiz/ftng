@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 — 2026-11-28
+
+### Добавлено
+
+- `rename --clean` с `--header`, `--shift-time`, `--manual-date` и шагом
+  `--shift-time`, принудительный `--tag`.
+- Manual-режим сохраняет уже стандартное имя и не двигает manual-часы.
+- CLI-тесты clean/shift/manual и unit-тесты forced tag.
+
 ## 0.1.0 — 2026-11-28
 
 ### Добавлено

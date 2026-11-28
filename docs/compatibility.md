@@ -29,6 +29,7 @@ points from ftools-rs.
 | MOV date | QuickTime UTC | Apple `Keys:CreationDate` first |
 | MTS failure | phtools may exit 0 | explicit error, exit 1 |
 | target collision | may overwrite | error unless `--force` |
+| forced tag missing | exit 0, no rename | per-file error, exit 1 |
 | dry-run | only `fixdto -N` | all mutating commands |
 | Apple HEIC | read only | dates can be written by etng |
 

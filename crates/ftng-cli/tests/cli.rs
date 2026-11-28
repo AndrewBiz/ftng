@@ -10,7 +10,10 @@ fn bin() -> &'static str {
 fn version_reports_project_version() {
     let output = Command::new(bin()).arg("--version").output().unwrap();
     assert!(output.status.success());
-    assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "ftng 0.1.0");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        format!("ftng {}", env!("CARGO_PKG_VERSION"))
+    );
 }
 
 #[test]
@@ -121,4 +124,96 @@ fn rename_dry_run_does_not_rename() {
     );
     assert!(source.exists());
     assert!(!dir.path().join("20130108-124145_ANB DSC03455.JPG").exists());
+}
+
+#[test]
+fn rename_clean_and_shift() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("20130108-124145_ANB DSC03455.JPG");
+    std::fs::write(&source, b"").unwrap();
+    let output = Command::new(bin())
+        .args(["rename", "-c", source.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(dir.path().join("DSC03455.JPG").exists());
+
+    let shifted = dir.path().join("20130108-124145_ANB DSC03455.JPG");
+    std::fs::write(&shifted, b"").unwrap();
+    let output = Command::new(bin())
+        .args(["rename", "-s", "60", shifted.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(dir.path().join("20130108-124245_ANB DSC03455.JPG").exists());
+}
+
+#[test]
+fn rename_manual_date_with_header_and_step() {
+    let dir = tempfile::tempdir().unwrap();
+    let first = dir.path().join("a.jpg");
+    let second = dir.path().join("b.jpg");
+    std::fs::write(&first, b"").unwrap();
+    std::fs::write(&second, b"").unwrap();
+    let output = Command::new(bin())
+        .args([
+            "rename",
+            "-m",
+            "20171029-204805",
+            "-s",
+            "3600",
+            "-a",
+            "ANB",
+            "-H",
+            "EVT ",
+            first.to_str().unwrap(),
+            second.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(dir.path().join("20171029-204805_ANB EVT a.jpg").exists());
+    assert!(dir.path().join("20171029-214805_ANB EVT b.jpg").exists());
+}
+
+#[test]
+fn rename_manual_keeps_standard_date_and_does_not_advance() {
+    let dir = tempfile::tempdir().unwrap();
+    let standard = dir.path().join("20130108-124145_OLD DSC03455.JPG");
+    let camera = dir.path().join("a.jpg");
+    std::fs::write(&standard, b"").unwrap();
+    std::fs::write(&camera, b"").unwrap();
+    let output = Command::new(bin())
+        .args([
+            "rename",
+            "-m",
+            "20171029-204805",
+            "-s",
+            "3600",
+            "-a",
+            "ANB",
+            standard.to_str().unwrap(),
+            camera.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(standard.exists());
+    assert!(dir.path().join("20171029-204805_ANB a.jpg").exists());
 }

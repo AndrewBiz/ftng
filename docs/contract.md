@@ -40,7 +40,8 @@ Apple video exception: `Keys:CreationDate` is preferred over
 `QuickTime:CreateDate` because Apple's QuickTime field is often UTC. This is a
 conscious change from phtools.
 
-`--tag TAG` forces one tag for `rename`, matching phtools `-t`.
+`--tag TAG` forces one tag for `rename`, matching phtools `-t`; a missing or
+non-date tag is a per-file error (exit 1, unlike phtools' exit 0).
 
 ## Commands and pipes
 
@@ -50,9 +51,10 @@ warnings and diagnostics go to stderr.
 - `ftng ls` — source; scans directories/masks, `-R`, `--range`.
   Results are sorted case-insensitively, hidden files are skipped, duplicate
   paths are removed, and `--supported-types` prints the accepted extensions.
-- `ftng rename` — filter; reads paths from stdin or file arguments. Basic
-  mode supports `-a`, `--dry-run`, `--force`; it preserves the date from an
-  existing standard name and uses the date priority below for camera names.
+- `ftng rename` — filter; reads paths from stdin or file arguments.
+  Modes: `-a NICK` (standard), `-c/--clean`, `-s/--shift-time SECONDS`,
+  `-m/--manual-date YYYYmmdd-HHMMSS -a NICK`; `-H/--header TEXT`,
+  `-t/--tag TAG`; `--dry-run`, `--force`.
 - `ftng move` — filter; moves paths to target folder.
 - `ftng backup` — filter; copies paths to backup folder.
 - `ftng fixdto` — sink; writes DTO/CreateDate.
@@ -74,8 +76,15 @@ CR2. Use `--types=phtools` for strict phtools compatibility.
 
 ## File operations
 
-- `rename`: modes `-a`, `--clean`, `--shift-time`, `--manual-date`,
-  `--header`, `--tag`; idempotent; collision is an error unless `--force`.
+- `rename`: standard mode preserves the date from an existing standard name
+  and changes only the author; camera names use the date priority. `--clean`
+  restores the original name and strips `--header`; `--shift-time` shifts a
+  standard name by seconds; `--manual-date` applies a fixed date-time to
+  non-standard names, prepends `--header`, and advances by `--shift-time` per
+  renamed file. `--tag` forces one metadata tag. A standard name in manual
+  mode is kept unchanged and does not advance the manual clock (phtools
+  behaviour). Collision is an error unless `--force`; all modes honour
+  `--dry-run`.
 - `move`: `--arrange` sends video to `VIDEO/`, raw to `RAW/`, normal images and
   audio to the target root; empty `VIDEO`/`RAW` are removed.
 - `backup`: creates the backup directory; preserves mtime; no overwrite unless

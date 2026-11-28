@@ -7,7 +7,7 @@
 пишет [`etng`](https://github.com/AndrewBiz/etng); Ruby, Cucumber и
 обязательный exiftool не нужны.
 
-Статус: **0.1.0, реализованы `ls` и базовый `rename`**. Остальные команды подключаются
+Статус: **0.2.0, реализованы `ls` и `rename` со всеми режимами**. Остальные команды подключаются
 отдельными OpenSpec-изменениями.
 
 ## Идея
@@ -31,9 +31,9 @@ YYYYmmdd-HHMMSS_AAA ORIGINAL.EXT
 ## Установка
 
 ```bash
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.1.0/ftng-0.1.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf ftng-0.1.0-x86_64-unknown-linux-musl.tar.gz
-install -m755 ftng-0.1.0-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.0/ftng-0.2.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf ftng-0.2.0-x86_64-unknown-linux-musl.tar.gz
+install -m755 ftng-0.2.0-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 ```
 
 Или из исходников:
@@ -46,8 +46,8 @@ cargo build --release
 ## Команды
 
 - `ftng ls` — список поддерживаемых файлов (`-R`, `--range`, `--supported-types`);
-- `ftng rename` — базовое переименование с `-a`, `--dry-run`, `--force`;
-  clean/shift/manual — в следующих changes;
+- `ftng rename` — `-a`, `--clean`, `--shift-time`, `--manual-date`,
+  `--header`, `--tag`, `--dry-run`, `--force`;
 - `ftng move` — перенос с `VIDEO`/`RAW` (в разработке);
 - `ftng backup` — копия с сохранением mtime (в разработке);
 - `ftng fixdto` — даты из имени в EXIF (в разработке);
