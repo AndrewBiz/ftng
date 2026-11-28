@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.6 — 2026-11-28
+
+### Добавлено
+
+- `ftng gettags`: phtools-style выбранные группы, `NIL`/`EMPTY`,
+  `--full_dump` с системными полями и всеми тегами.
+- Классы `DateTime`/`String`/`Integer`/`Float`/`Rational`.
+- `gettags` для битого файла даёт per-file error и exit 1.
+- Все семь команд ftng реализованы.
+
 ## 0.2.5 — 2026-11-28
 
 ### Добавлено

@@ -31,17 +31,6 @@ fn help_lists_planned_commands() {
 }
 
 #[test]
-fn placeholder_command_fails_explicitly() {
-    let output = Command::new(bin()).arg("gettags").output().unwrap();
-    assert!(!output.status.success());
-    assert!(
-        String::from_utf8_lossy(&output.stderr).contains("not implemented yet"),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
-
-#[test]
 fn ls_lists_supported_files_and_skips_hidden() {
     let dir = tempfile::tempdir().unwrap();
     for name in ["a.jpg", "b.CR2", ".hidden.jpg", "note.txt"] {
@@ -449,4 +438,14 @@ fn fixfmd_no_run_keeps_mtime() {
         std::fs::metadata(&source).unwrap().modified().unwrap(),
         before
     );
+}
+
+#[test]
+fn gettags_rejects_broken_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("broken.JPG");
+    std::fs::write(&source, b"").unwrap();
+    let output = run_with_stdin(&["gettags"], &format!("{}\n", source.display()));
+    assert!(!output.status.success());
+    assert!(!output.stderr.is_empty());
 }

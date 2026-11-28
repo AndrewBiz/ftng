@@ -35,7 +35,7 @@ enum Command {
     /// Set FileModifyDate from the name.
     Fixfmd(FixfmdArgs),
     /// Print tags stored in a file.
-    Gettags,
+    Gettags(GettagsArgs),
 }
 
 #[derive(Debug, Args, Default)]
@@ -116,6 +116,13 @@ struct MoveArgs {
 }
 
 #[derive(Debug, Args, Default)]
+struct GettagsArgs {
+    /// Print all tags instead of the phtools selection.
+    #[arg(long = "full_dump", alias = "full-dump")]
+    full_dump: bool,
+}
+
+#[derive(Debug, Args, Default)]
 struct FixfmdArgs {
     /// Plan only; do not change mtime.
     #[arg(short = 'N', long = "no-run", alias = "dry-run")]
@@ -172,7 +179,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::Backup(args) => run_backup(args),
         Command::Fixdto(args) => run_fixdto(args),
         Command::Fixfmd(args) => run_fixfmd(args),
-        Command::Gettags => bail!("command is not implemented yet"),
+        Command::Gettags(args) => run_gettags(args),
     }
 }
 
@@ -539,6 +546,39 @@ fn run_fixfmd(args: FixfmdArgs) -> Result<()> {
             return Ok(());
         }
         return Err(err).context("flushing fixfmd output");
+    }
+    if errors > 0 {
+        bail!("{errors} file(s) failed");
+    }
+    Ok(())
+}
+
+fn run_gettags(args: GettagsArgs) -> Result<()> {
+    let inputs = read_stdin_paths("gettags")?;
+    let stdout = std::io::stdout();
+    let mut output = BufWriter::new(stdout.lock());
+    let mut errors = 0usize;
+    for path in inputs {
+        match ftng_core::ops::gettags::render(&path, args.full_dump) {
+            Ok(text) => {
+                if let Err(err) = output.write_all(text.as_bytes()) {
+                    if err.kind() == ErrorKind::BrokenPipe {
+                        return Ok(());
+                    }
+                    return Err(err).context("writing gettags output");
+                }
+            }
+            Err(err) => {
+                errors += 1;
+                eprintln!("ftng: {err}");
+            }
+        }
+    }
+    if let Err(err) = output.flush() {
+        if err.kind() == ErrorKind::BrokenPipe {
+            return Ok(());
+        }
+        return Err(err).context("flushing gettags output");
     }
     if errors > 0 {
         bail!("{errors} file(s) failed");

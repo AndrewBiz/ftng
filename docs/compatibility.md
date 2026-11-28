@@ -30,12 +30,12 @@ points from ftools-rs.
 | MTS failure | phtools may exit 0 | explicit error, exit 1 |
 | target collision | may overwrite | error unless `--force` |
 | forced tag missing | exit 0, no rename | per-file error, exit 1 |
+| gettags classes | MiniExiftool Ruby classes | etng Value-derived classes |
 | dry-run | only `fixdto -N` | all mutating commands |
 | Apple HEIC | read only | dates can be written by etng |
 
 ## Not ported yet
 
 - `phevent`, `phtagset` (unfinished in phtools);
-- exact phtools `gettags` class formatting until `add-gettags`;
 - ID/flag editing commands (parsing/preservation only);
 - full Windows path compatibility.
