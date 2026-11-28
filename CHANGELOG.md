@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.5 — 2026-11-28
+
+### Добавлено
+
+- `ftng fixfmd`: mtime из стандартного имени, passthrough исходных путей.
+- `-N/--no-run` (alias `--dry-run`); atime не меняется.
+- Unit/CLI-тесты и phtools fixture check.
+
 ## 0.2.4 — 2026-11-28
 
 ### Добавлено

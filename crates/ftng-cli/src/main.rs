@@ -33,7 +33,7 @@ enum Command {
     /// Set DateTimeOriginal/CreateDate from the name.
     Fixdto(FixdtoArgs),
     /// Set FileModifyDate from the name.
-    Fixfmd,
+    Fixfmd(FixfmdArgs),
     /// Print tags stored in a file.
     Gettags,
 }
@@ -116,6 +116,13 @@ struct MoveArgs {
 }
 
 #[derive(Debug, Args, Default)]
+struct FixfmdArgs {
+    /// Plan only; do not change mtime.
+    #[arg(short = 'N', long = "no-run", alias = "dry-run")]
+    no_run: bool,
+}
+
+#[derive(Debug, Args, Default)]
 struct FixdtoArgs {
     /// Plan only; do not write metadata.
     #[arg(short = 'N', long = "no-run", alias = "dry-run")]
@@ -164,7 +171,8 @@ fn run(cli: Cli) -> Result<()> {
         Command::Move(args) => run_move(args),
         Command::Backup(args) => run_backup(args),
         Command::Fixdto(args) => run_fixdto(args),
-        Command::Fixfmd | Command::Gettags => bail!("command is not implemented yet"),
+        Command::Fixfmd(args) => run_fixfmd(args),
+        Command::Gettags => bail!("command is not implemented yet"),
     }
 }
 
@@ -498,6 +506,39 @@ fn run_fixdto(args: FixdtoArgs) -> Result<()> {
                 eprintln!("ftng: {err}");
             }
         }
+    }
+    if errors > 0 {
+        bail!("{errors} file(s) failed");
+    }
+    Ok(())
+}
+
+fn run_fixfmd(args: FixfmdArgs) -> Result<()> {
+    let inputs = read_stdin_paths("fixfmd")?;
+    let stdout = std::io::stdout();
+    let mut output = BufWriter::new(stdout.lock());
+    let mut errors = 0usize;
+    for path in inputs {
+        match ftng_core::ops::fixfmd::fixfmd_one(&path, args.no_run) {
+            Ok(outcome) => {
+                if let Err(err) = writeln!(output, "{}", outcome.source.display()) {
+                    if err.kind() == ErrorKind::BrokenPipe {
+                        return Ok(());
+                    }
+                    return Err(err).context("writing fixfmd output");
+                }
+            }
+            Err(err) => {
+                errors += 1;
+                eprintln!("ftng: {err}");
+            }
+        }
+    }
+    if let Err(err) = output.flush() {
+        if err.kind() == ErrorKind::BrokenPipe {
+            return Ok(());
+        }
+        return Err(err).context("flushing fixfmd output");
     }
     if errors > 0 {
         bail!("{errors} file(s) failed");

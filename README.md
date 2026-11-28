@@ -7,7 +7,7 @@
 пишет [`etng`](https://github.com/AndrewBiz/etng); Ruby, Cucumber и
 обязательный exiftool не нужны.
 
-Статус: **0.2.4, реализованы `ls`, `rename`, `move`, `backup` и `fixdto`**. Остальные команды подключаются
+Статус: **0.2.5, реализованы `ls`, `rename`, `move`, `backup`, `fixdto` и `fixfmd`**. Остальные команды подключаются
 отдельными OpenSpec-изменениями.
 
 ## Идея
@@ -31,7 +31,7 @@ YYYYmmdd-HHMMSS_AAA ORIGINAL.EXT
 ## Установка
 
 ```bash
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.4/ftng-0.2.4-x86_64-unknown-linux-musl.tar.gz
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.5/ftng-0.2.5-x86_64-unknown-linux-musl.tar.gz
 tar xzf ftng-0.2.2-x86_64-unknown-linux-musl.tar.gz
 install -m755 ftng-0.2.2-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 ```
@@ -39,7 +39,7 @@ install -m755 ftng-0.2.2-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 Windows x64:
 
 ```powershell
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.4/ftng-0.2.4-x86_64-pc-windows-gnu.zip
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.5/ftng-0.2.5-x86_64-pc-windows-gnu.zip
 Expand-Archive ftng-0.2.2-x86_64-pc-windows-gnu.zip -DestinationPath .
 .\ftng-0.2.2-x86_64-pc-windows-gnu\ftng.exe --version
 ```
@@ -66,7 +66,7 @@ cargo build --release --target x86_64-pc-windows-gnu
   `--force`;
 - `ftng backup` — копия с `-b/--backup`, сохранением mtime, `--dry-run`, `--force`;
 - `ftng fixdto` — `DateTimeOriginal`/существующий `CreateDate` из имени, `-N/--no-run`;
-- `ftng fixfmd` — mtime из имени (в разработке);
+- `ftng fixfmd` — mtime из имени, passthrough, `-N/--no-run`;
 - `ftng gettags` — теги файла (в разработке).
 
 Алиасы `ftls`, `ftstd`, `phls`, `phrename` и т.д. появятся в change
