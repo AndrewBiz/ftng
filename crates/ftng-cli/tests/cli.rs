@@ -31,7 +31,7 @@ fn help_lists_planned_commands() {
 
 #[test]
 fn placeholder_command_fails_explicitly() {
-    let output = Command::new(bin()).arg("fixdto").output().unwrap();
+    let output = Command::new(bin()).arg("fixfmd").output().unwrap();
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("not implemented yet"),
@@ -390,4 +390,18 @@ fn backup_refuses_overwrite_without_force() {
     );
     assert!(!output.status.success());
     assert_eq!(std::fs::read(backup.join("photo.JPG")).unwrap(), b"old");
+}
+
+#[test]
+fn fixdto_rejects_nonstandard_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("DSC03313.JPG");
+    std::fs::write(&source, b"").unwrap();
+    let output = run_with_stdin(&["fixdto"], &format!("{}\n", source.display()));
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("wrong date-time-in-the-name"),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }

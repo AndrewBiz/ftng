@@ -64,7 +64,10 @@ warnings and diagnostics go to stderr.
   (default `./backup`). Backup dir is created recursively. Copies preserve
   mtime/atime; stdout passes through the original source paths. `--dry-run`,
   `--force`; collision is an error without `--force`.
-- `ftng fixdto` — sink; writes DTO/CreateDate.
+- `ftng fixdto` — sink; reads stdin, takes the date from a full standard name,
+  always writes `DateTimeOriginal`, and updates `CreateDate` only if it already
+  exists in EXIF. stdout is empty; `-N/--no-run` plans without writing.
+  Unsupported write formats (MTS) are per-file errors, exit 1.
 - `ftng fixfmd` — filter; sets mtime.
 - `ftng gettags` — sink; prints tags.
 
@@ -100,8 +103,10 @@ CR2. Use `--types=phtools` for strict phtools compatibility.
   preserves mtime/atime, then renames into place. It is a filter: stdout is the
   original input path, not the backup path. Existing backup is an error unless
   `--force`; `--dry-run` creates/copies nothing.
-- `fixdto`: writes `DateTimeOriginal`; writes `CreateDate` only if it already
-  exists; `-N/--no-run` is dry-run.
+- `fixdto`: native etng write (no exiftool script), atomic; always writes
+  `DateTimeOriginal`; writes `CreateDate` only if it was already present in
+  EXIF. `-N/--no-run` (alias `--dry-run`) does not touch the file. MTS fails
+  explicitly.
 - `fixfmd`: sets `FileModifyDate` from the name.
 - All mutating commands support `--dry-run`.
 

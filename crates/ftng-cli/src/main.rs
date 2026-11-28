@@ -31,7 +31,7 @@ enum Command {
     /// Copy files to a backup folder.
     Backup(BackupArgs),
     /// Set DateTimeOriginal/CreateDate from the name.
-    Fixdto,
+    Fixdto(FixdtoArgs),
     /// Set FileModifyDate from the name.
     Fixfmd,
     /// Print tags stored in a file.
@@ -116,6 +116,13 @@ struct MoveArgs {
 }
 
 #[derive(Debug, Args, Default)]
+struct FixdtoArgs {
+    /// Plan only; do not write metadata.
+    #[arg(short = 'N', long = "no-run", alias = "dry-run")]
+    no_run: bool,
+}
+
+#[derive(Debug, Args, Default)]
 struct BackupArgs {
     /// Backup folder. Defaults to ./backup.
     #[arg(short = 'b', long, default_value = "backup")]
@@ -156,9 +163,8 @@ fn run(cli: Cli) -> Result<()> {
         Command::Rename(args) => run_rename(args),
         Command::Move(args) => run_move(args),
         Command::Backup(args) => run_backup(args),
-        Command::Fixdto | Command::Fixfmd | Command::Gettags => {
-            bail!("command is not implemented yet")
-        }
+        Command::Fixdto(args) => run_fixdto(args),
+        Command::Fixfmd | Command::Gettags => bail!("command is not implemented yet"),
     }
 }
 
@@ -462,6 +468,36 @@ fn run_backup(args: BackupArgs) -> Result<()> {
             return Ok(());
         }
         return Err(err).context("flushing backup output");
+    }
+    if errors > 0 {
+        bail!("{errors} file(s) failed");
+    }
+    Ok(())
+}
+
+fn run_fixdto(args: FixdtoArgs) -> Result<()> {
+    let inputs = read_stdin_paths("fixdto")?;
+    let mut errors = 0usize;
+    for path in inputs {
+        match ftng_core::ops::fixdto::fixdto_one(&path, args.no_run) {
+            Ok(outcome) => {
+                let create = if outcome.wrote_create_date {
+                    " + CreateDate"
+                } else {
+                    ""
+                };
+                let action = if outcome.no_run { "would set" } else { "set" };
+                eprintln!(
+                    "ftng: '{}' {action} DateTimeOriginal{create} = {}",
+                    path.display(),
+                    outcome.date
+                );
+            }
+            Err(err) => {
+                errors += 1;
+                eprintln!("ftng: {err}");
+            }
+        }
     }
     if errors > 0 {
         bail!("{errors} file(s) failed");
