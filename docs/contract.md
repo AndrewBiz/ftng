@@ -52,9 +52,10 @@ warnings and diagnostics go to stderr.
   Results are sorted case-insensitively, hidden files are skipped, duplicate
   paths are removed, and `--supported-types` prints the accepted extensions.
 - `ftng rename` — filter; reads paths from stdin or file arguments.
-  Modes: `-a NICK` (standard), `-c/--clean`, `-s/--shift-time SECONDS`,
+  Modes: `-a NICK` (standard), `-c/--clean`, `--undo`, `-s/--shift-time SECONDS`,
   `-m/--manual-date YYYYmmdd-HHMMSS -a NICK`; `-H/--header TEXT`,
-  `-t/--tag TAG`; `--dry-run`, `--force`.
+  `-t/--tag TAG`; `--undo` (alias for clean, ftools `ftstd --undo`
+  compatibility); `--dry-run`, `--force`.
 - `ftng move` — filter; moves paths from stdin into an existing target folder
   (default `.`). `--arrange` sends RAW to `RAW/`, video to `VIDEO/`, images and
   audio to the root; `--dry-run`, `--force`. Unsupported extensions are
@@ -91,7 +92,7 @@ CR2. Use `--types=phtools` for strict phtools compatibility.
 ## File operations
 
 - `rename`: standard mode preserves the date from an existing standard name
-  and changes only the author; camera names use the date priority. `--clean`
+  and changes only the author; camera names use the date priority. `--clean`/`--undo`
   restores the original name and strips `--header`; `--shift-time` shifts a
   standard name by seconds; `--manual-date` applies a fixed date-time to
   non-standard names, prepends `--header`, and advances by `--shift-time` per

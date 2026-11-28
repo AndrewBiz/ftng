@@ -1,6 +1,5 @@
 //! `move` command: move media files into an archive folder.
 
-use std::ffi::OsString;
 use std::fmt;
 use std::fs;
 use std::io;
@@ -243,19 +242,11 @@ fn copy_then_remove(source: &Path, destination: &Path) -> Result<(), MoveError> 
 }
 
 fn temp_path(destination: &Path) -> PathBuf {
-    let suffix = format!(
+    let name = format!(
         ".ftng-tmp-{}-{}",
         process::id(),
         TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
     );
-    let mut name = OsString::from(".");
-    name.push(
-        destination
-            .file_name()
-            .map(|name| name.to_os_string())
-            .unwrap_or_default(),
-    );
-    name.push(suffix);
     destination.with_file_name(name)
 }
 
