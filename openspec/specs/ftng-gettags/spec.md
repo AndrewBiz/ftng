@@ -61,3 +61,12 @@ stdout SHALL содержать только отчёт; ошибки — в std
 #### Scenario: Keywords
 - **WHEN** IPTC Keywords хранится как UTF-8 bytes
 - **THEN** выводится текст, а не `(Binary data …)`
+
+### Requirement: MTS altitude
+
+`gettags` SHALL показывать `GPSAltitude`/`GPSAltitudeRef` для MTS, если
+etng-core их прочитал.
+
+#### Scenario: MTS
+- **WHEN** MTS содержит MDPM 0xb9/0xba
+- **THEN** `GPSAltitude` не NIL, ref = `Below Sea Level`
