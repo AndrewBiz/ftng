@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 — 2026-11-28
+
+### Добавлено
+
+- Windows x64 (`x86_64-pc-windows-gnu`) ZIP с `ftng.exe`.
+- `etng-core` обновлён до 0.28.2: системные поля без Unix-only API.
+- CI job `windows-check` (`cargo test --workspace --no-run`).
+- README: установка Windows x64, mingw-сборка.
+
 ## 0.2.0 — 2026-11-28
 
 ### Добавлено

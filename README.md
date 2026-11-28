@@ -7,7 +7,7 @@
 пишет [`etng`](https://github.com/AndrewBiz/etng); Ruby, Cucumber и
 обязательный exiftool не нужны.
 
-Статус: **0.2.0, реализованы `ls` и `rename` со всеми режимами**. Остальные команды подключаются
+Статус: **0.2.1, реализованы `ls` и `rename` со всеми режимами**. Остальные команды подключаются
 отдельными OpenSpec-изменениями.
 
 ## Идея
@@ -31,9 +31,9 @@ YYYYmmdd-HHMMSS_AAA ORIGINAL.EXT
 ## Установка
 
 ```bash
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.0/ftng-0.2.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf ftng-0.2.0-x86_64-unknown-linux-musl.tar.gz
-install -m755 ftng-0.2.0-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.2.1/ftng-0.2.1-x86_64-unknown-linux-musl.tar.gz
+tar xzf ftng-0.2.1-x86_64-unknown-linux-musl.tar.gz
+install -m755 ftng-0.2.1-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 ```
 
 Windows x64:
