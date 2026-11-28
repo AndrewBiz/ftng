@@ -11,8 +11,14 @@ pub mod ops;
 pub use etng_core;
 
 /// Read one media file through the etng metadata engine.
+///
+/// `ftng` never invokes an external exiftool fallback.
 pub fn read_metadata(path: &Path) -> etng_core::FileReport {
-    etng_core::read_file(path, &etng_core::ReadOptions::default())
+    let options = etng_core::ReadOptions {
+        fallback: etng_core::FallbackMode::Never,
+        ..etng_core::ReadOptions::default()
+    };
+    etng_core::read_file(path, &options)
 }
 
 #[cfg(test)]

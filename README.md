@@ -7,7 +7,7 @@
 пишет [`etng`](https://github.com/AndrewBiz/etng); Ruby, Cucumber и
 обязательный exiftool не нужны.
 
-Статус: **0.1.0, реализован `ls`**. Остальные команды подключаются
+Статус: **0.1.0, реализованы `ls` и базовый `rename`**. Остальные команды подключаются
 отдельными OpenSpec-изменениями.
 
 ## Идея
@@ -40,7 +40,8 @@ cargo build --release
 ## Команды
 
 - `ftng ls` — список поддерживаемых файлов (`-R`, `--range`, `--supported-types`);
-- `ftng rename` — стандартное имя, clean/shift/manual (в разработке);
+- `ftng rename` — базовое переименование с `-a`, `--dry-run`, `--force`;
+  clean/shift/manual — в следующих changes;
 - `ftng move` — перенос с `VIDEO`/`RAW` (в разработке);
 - `ftng backup` — копия с сохранением mtime (в разработке);
 - `ftng fixdto` — даты из имени в EXIF (в разработке);

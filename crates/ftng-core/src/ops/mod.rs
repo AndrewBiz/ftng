@@ -1,3 +1,4 @@
 //! File operations exposed by ftng-core.
 
 pub mod ls;
+pub mod rename;
