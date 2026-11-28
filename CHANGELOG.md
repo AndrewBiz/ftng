@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — 2026-11-28
+
+### Добавлено
+
+- `etng-core` обновлён до v0.29.0: `gettags` для MTS печатает
+  `GPSAltitude`/`GPSAltitudeRef` из MDPM.
+
 ## 0.4.0 — 2026-11-28
 
 ### Добавлено
