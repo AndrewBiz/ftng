@@ -1,5 +1,6 @@
 //! Bootstrap CLI contract tests.
 
+use chrono::TimeZone;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
@@ -31,7 +32,7 @@ fn help_lists_planned_commands() {
 
 #[test]
 fn placeholder_command_fails_explicitly() {
-    let output = Command::new(bin()).arg("fixfmd").output().unwrap();
+    let output = Command::new(bin()).arg("gettags").output().unwrap();
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("not implemented yet"),
@@ -403,5 +404,49 @@ fn fixdto_rejects_nonstandard_name() {
         String::from_utf8_lossy(&output.stderr).contains("wrong date-time-in-the-name"),
         "{}",
         String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn fixfmd_sets_mtime_and_passes_path_through() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("20010101-010101_ANB file.JPG");
+    std::fs::write(&source, b"x").unwrap();
+    let output = run_with_stdin(&["fixfmd"], &format!("{}\n", source.display()));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        source.to_str().unwrap()
+    );
+    let expected: std::time::SystemTime = chrono::Local
+        .with_ymd_and_hms(2001, 1, 1, 1, 1, 1)
+        .single()
+        .unwrap()
+        .into();
+    assert_eq!(
+        std::fs::metadata(&source).unwrap().modified().unwrap(),
+        expected
+    );
+}
+
+#[test]
+fn fixfmd_no_run_keeps_mtime() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("20010101-010101_ANB file.JPG");
+    std::fs::write(&source, b"x").unwrap();
+    let before = std::fs::metadata(&source).unwrap().modified().unwrap();
+    let output = run_with_stdin(&["fixfmd", "-N"], &format!("{}\n", source.display()));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        std::fs::metadata(&source).unwrap().modified().unwrap(),
+        before
     );
 }

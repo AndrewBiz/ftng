@@ -68,7 +68,9 @@ warnings and diagnostics go to stderr.
   always writes `DateTimeOriginal`, and updates `CreateDate` only if it already
   exists in EXIF. stdout is empty; `-N/--no-run` plans without writing.
   Unsupported write formats (MTS) are per-file errors, exit 1.
-- `ftng fixfmd` — filter; sets mtime.
+- `ftng fixfmd` — filter; reads stdin, sets mtime from a full standard name
+  in the local timezone. stdout passes the original paths through; atime and
+  content are unchanged. `-N/--no-run` (alias `--dry-run`) plans only.
 - `ftng gettags` — sink; prints tags.
 
 Broken pipe (`head`, `less`) is success, not a panic.
@@ -107,7 +109,8 @@ CR2. Use `--types=phtools` for strict phtools compatibility.
   `DateTimeOriginal`; writes `CreateDate` only if it was already present in
   EXIF. `-N/--no-run` (alias `--dry-run`) does not touch the file. MTS fails
   explicitly.
-- `fixfmd`: sets `FileModifyDate` from the name.
+- `fixfmd`: sets mtime from the standard name; atime is preserved (phtools set
+  it to now). `-N/--no-run` does not touch mtime.
 - All mutating commands support `--dry-run`.
 
 MTS reading is supported; MTS date writing is not. `fixdto` reports a clear
