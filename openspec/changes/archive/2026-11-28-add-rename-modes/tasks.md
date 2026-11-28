@@ -5,5 +5,5 @@
 - [x] 1.3 Unit + CLI tests
 - [x] 1.4 phtools clean/shift/manual fixture checks
 - [x] 1.5 README/docs/CHANGELOG
-- [ ] 1.6 Validate, PR/CI, merge, push
-- [ ] 1.7 Archive `add-rename-modes`
+- [x] 1.6 Validate, PR #4/CI, merge, push
+- [x] 1.7 Archive `add-rename-modes`
