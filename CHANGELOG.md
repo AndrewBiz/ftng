@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.7 — 2026-11-28
+
+### Добавлено
+
+- argv0-алиасы `ftls`, `ftstd`, `phls`, `phrename`, `phmove`, `phbackup`,
+  `phfixdto`, `phfixfmd`, `phgettags`.
+- Alias-режим принимает `-v`/`-V`/`--version`; `-h` показывает help команды.
+- `scripts/install-aliases.sh` для symlink-установки.
+- Unix integration tests: `phls` и `phrename -v`.
+
 ## 0.2.6 — 2026-11-28
 
 ### Добавлено
