@@ -7,7 +7,7 @@
 пишет [`etng`](https://github.com/AndrewBiz/etng); Ruby, Cucumber и
 обязательный exiftool не нужны.
 
-Статус: **0.7.0, все семь команд, argv0-алиасы и `--undo`**.
+Статус: **0.8.0, все семь команд, argv0-алиасы и `--undo`**.
 отдельными OpenSpec-изменениями.
 
 ## Идея
@@ -31,17 +31,17 @@ YYYYmmdd-HHMMSS_AAA ORIGINAL.EXT
 ## Установка
 
 ```bash
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.7.0/ftng-0.7.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf ftng-0.7.0-x86_64-unknown-linux-musl.tar.gz
-install -m755 ftng-0.7.0-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.8.0/ftng-0.8.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf ftng-0.8.0-x86_64-unknown-linux-musl.tar.gz
+install -m755 ftng-0.8.0-x86_64-unknown-linux-musl/ftng ~/.local/bin/ftng
 ```
 
 Windows x64:
 
 ```powershell
-curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.7.0/ftng-0.7.0-x86_64-pc-windows-gnu.zip
-Expand-Archive ftng-0.7.0-x86_64-pc-windows-gnu.zip -DestinationPath .
-.\ftng-0.7.0-x86_64-pc-windows-gnu\ftng.exe --version
+curl -LO https://github.com/AndrewBiz/ftng/releases/download/v0.8.0/ftng-0.8.0-x86_64-pc-windows-gnu.zip
+Expand-Archive ftng-0.8.0-x86_64-pc-windows-gnu.zip -DestinationPath .
+.\ftng-0.8.0-x86_64-pc-windows-gnu\ftng.exe --version
 ```
 
 Нужен Windows 10/11 (UCRT).
