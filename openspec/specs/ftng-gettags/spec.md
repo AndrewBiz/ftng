@@ -87,3 +87,15 @@ etng-core их прочитал.
 - **WHEN** etng отдаёт `GPS:GPSLatitude` и `GPS:GPSPosition`
 - **THEN** `GpsCreated` содержит значения, без ручного разбора
   `GPSCoordinates`
+
+### Requirement: Legacy containers
+
+`gettags` SHALL читать старые QuickTime, ORF, AVI и WAV через etng.
+
+#### Scenario: Old MOV
+- **WHEN** на вход подан MOV без `ftyp`
+- **THEN** `gettags` показывает `CreateDate`/`ModifyDate`, без `Unknown file type`.
+
+#### Scenario: ORF
+- **WHEN** на вход подан ORF
+- **THEN** доступны EXIF, XMP/IPTC `Keywords`, `By-line`, `City`.
