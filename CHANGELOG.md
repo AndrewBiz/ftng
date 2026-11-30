@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — 2026-11-30
+
+### Исправлено
+
+- `gettags`: GPS в phtools-формате, усечение высоты, composite
+  `DateCreated`+`TimeCreated`, MP4 в full dump.
+
 ## 0.8.0 — 2026-11-30
 
 ### Изменено
