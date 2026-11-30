@@ -6,4 +6,4 @@
 - [x] 1.4 MP4 full-dump label
 - [x] 1.5 Corpus comparison (201 → 79 diffs)
 - [x] 1.6 Validate, PR/CI, merge, release 0.8.1
-- [ ] 1.7 Archive `gettags-phtools-format`
+- [x] 1.7 Archive `gettags-phtools-format`
