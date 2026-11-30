@@ -114,7 +114,7 @@ fn render_report(path: &Path, report: &FileReport, full_dump: bool) -> String {
             writeln!(out, "{group}").unwrap();
             for name in *names {
                 if let Some(tag) = report.tags.iter().find(|tag| tag.name == *name) {
-                    render_tag(&mut out, name, tag);
+                    render_tag(&mut out, name, tag, report);
                 } else {
                     writeln!(out, "  {:<27} NIL", name).unwrap();
                 }
@@ -175,26 +175,137 @@ fn render_full(out: &mut String, report: &FileReport) {
     }
 }
 
-fn render_tag(out: &mut String, name: &str, tag: &Tag) {
-    let value = tag_value(tag);
+fn render_tag(out: &mut String, name: &str, tag: &Tag, report: &FileReport) {
+    let (value, class) = phtools_value(name, report)
+        .map(|value| {
+            let class = if name == "DateCreated" {
+                "DateTime"
+            } else {
+                "String"
+            };
+            (value, class)
+        })
+        .unwrap_or_else(|| (tag_value(tag), class_name(tag.name, &tag.value)));
     if value.is_empty() {
-        writeln!(
-            out,
-            "  {:<27} {:<10} EMPTY",
-            name,
-            format!("({})", class_name(name, &tag.value))
-        )
-        .unwrap();
+        writeln!(out, "  {:<27} {:<10} EMPTY", name, format!("({class})")).unwrap();
     } else {
-        writeln!(
-            out,
-            "  {:<27} {:<10} {}",
-            name,
-            format!("({})", class_name(tag.name, &tag.value)),
-            value
-        )
-        .unwrap();
+        writeln!(out, "  {:<27} {:<10} {}", name, format!("({class})"), value).unwrap();
     }
+}
+
+/// phtools/MiniExiftool-style GPS and composite date rendering.
+fn phtools_value(name: &str, report: &FileReport) -> Option<String> {
+    let find = |tag_name: &str| {
+        report
+            .tags
+            .iter()
+            .find(|tag| tag.name == tag_name)
+            .map(tag_value)
+    };
+    match name {
+        "GPSPosition" => {
+            let lat = gps_coordinate("GPSLatitude", "GPSLatitudeRef", 'N', 'S', report)?;
+            let lon = gps_coordinate("GPSLongitude", "GPSLongitudeRef", 'E', 'W', report)?;
+            Some(format!("{lat}, {lon}"))
+        }
+        "GPSLatitude" => gps_coordinate("GPSLatitude", "GPSLatitudeRef", 'N', 'S', report),
+        "GPSLongitude" => gps_coordinate("GPSLongitude", "GPSLongitudeRef", 'E', 'W', report),
+        "GPSAltitude" => {
+            let tag = report.tags.iter().find(|tag| tag.name == "GPSAltitude")?;
+            let number = match tag.value {
+                Value::Float(value) => value,
+                Value::Rational { num, den } if den != 0 => num as f64 / den as f64,
+                Value::Int(value) => value as f64,
+                _ => tag_value(tag).split_whitespace().next()?.parse().ok()?,
+            };
+            let direction = find("GPSAltitudeRef")
+                .map(|value| {
+                    if value.contains("Below") {
+                        "Below Sea Level".to_string()
+                    } else if value.contains("Above") {
+                        "Above Sea Level".to_string()
+                    } else {
+                        value
+                    }
+                })
+                .or_else(|| {
+                    let raw = tag_value(tag);
+                    if raw.contains("Below Sea Level") {
+                        Some("Below Sea Level".to_string())
+                    } else if raw.contains("Above Sea Level") {
+                        Some("Above Sea Level".to_string())
+                    } else {
+                        None
+                    }
+                });
+            let suffix = direction
+                .map(|value| format!(" {value}"))
+                .unwrap_or_default();
+            let truncated = (number.abs() * 10.0).trunc() / 10.0;
+            let value = if truncated.fract() == 0.0 {
+                format!("{truncated:.0} m")
+            } else {
+                format!("{truncated:.1} m")
+            };
+            Some(format!("{value}{suffix}"))
+        }
+        "GPSAltitudeRef" => find("GPSAltitudeRef"),
+        "TimeCreated" => find("TimeCreated"),
+        "DateCreated" => {
+            let date = find("DateCreated")?;
+            if date.contains(' ') || date.contains('T') {
+                return Some(date);
+            }
+            let Some(time) = find("TimeCreated") else {
+                return Some(date);
+            };
+            Some(format!("{date} {}", time.trim_end_matches('Z')))
+        }
+        _ => None,
+    }
+}
+
+fn gps_coordinate(
+    tag_name: &str,
+    ref_name: &str,
+    positive: char,
+    negative: char,
+    report: &FileReport,
+) -> Option<String> {
+    let find = |name: &str| {
+        report
+            .tags
+            .iter()
+            .find(|tag| tag.name == name)
+            .map(tag_value)
+    };
+    let raw = find(tag_name)?;
+    let normalized = raw.replace("deg", " ").replace(['\'', '"'], " ");
+    let mut values = normalized
+        .split_whitespace()
+        .filter_map(|part| part.parse::<f64>().ok());
+    let degrees = values.next()?;
+    let minutes = values.next()?;
+    let seconds = values.next()?;
+    let reference = find(ref_name)
+        .and_then(|value| value.chars().next())
+        .filter(|value| value.is_ascii_alphabetic())
+        .unwrap_or_else(|| {
+            raw.chars()
+                .last()
+                .filter(|value| value.is_ascii_alphabetic())
+                .unwrap_or(positive)
+        });
+    let reference = if reference.eq_ignore_ascii_case(&positive) {
+        positive
+    } else if reference.eq_ignore_ascii_case(&negative) {
+        negative
+    } else {
+        positive
+    };
+    Some(format!(
+        "{degrees:.0} {minutes:.0} {seconds:.4} {reference}"
+    ))
 }
 
 fn tag_value(tag: &Tag) -> String {
@@ -304,10 +415,47 @@ mod tests {
         }
         let text = render_report(Path::new("clip.mov"), &report, false);
         assert!(text.contains("GPSPosition"));
-        assert!(text.contains("55 deg 57' 53.64\" N"));
-        assert!(text.contains("189.216 m Above Sea Level"));
+        assert!(text.contains("55 57 53.6400 N"));
+        assert!(text.contains("37 23 54.2400 E"));
+        assert!(text.contains("189.2 m Above Sea Level"));
+        assert!(text.contains("(String)   189.2 m Above Sea Level"));
         assert!(text.contains("GPSAltitudeRef"));
         assert!(!text.contains("GPSPosition                 NIL"));
+    }
+
+    #[test]
+    fn gps_altitude_truncates_like_phtools() {
+        let mut report = FileReport::default();
+        report.push(Tag::new("GPS", "GPS", "GPSAltitude", Value::Float(12.178)));
+        report.push(Tag::new(
+            "GPS",
+            "GPS",
+            "GPSAltitudeRef",
+            Value::Str("Above Sea Level".to_string()),
+        ));
+        let text = render_report(Path::new("photo.jpg"), &report, false);
+        assert!(text.contains("12.1 m Above Sea Level"));
+        assert!(!text.contains("12.2 m Above Sea Level"));
+    }
+
+    #[test]
+    fn date_created_combines_time() {
+        let mut report = FileReport::default();
+        report.push(Tag::new(
+            "IPTC",
+            "IPTC",
+            "DateCreated",
+            Value::Str("2017:11:25".to_string()),
+        ));
+        report.push(Tag::new(
+            "IPTC",
+            "IPTC",
+            "TimeCreated",
+            Value::Str("17:02:15+00:00".to_string()),
+        ));
+        let text = render_report(Path::new("photo.jpg"), &report, false);
+        assert!(text.contains("DateCreated"));
+        assert!(text.contains("(DateTime) 2017:11:25 17:02:15+00:00"));
     }
 
     #[test]
