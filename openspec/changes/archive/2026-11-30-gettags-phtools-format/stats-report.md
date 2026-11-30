@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/ftng`
 - Change: `openspec/changes/archive/2026-11-30-gettags-phtools-format`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-30T08:33:25+03:00 → 2026-11-30T08:38:45+03:00
+- Window: 2026-11-30T08:37:02+03:00 → 2026-11-30T08:38:45+03:00
 - Source: `agent.log`
 - Git at start: `668ff73`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 49 372**  
-uncached input: 34 540 · cache read: 15 138 304 · cache write: 0 · output: 14 832
+**Cost tokens: 6 998**  
+uncached input: 5 224 · cache read: 3 477 248 · cache write: 0 · output: 1 774
 
-- Raw processed tokens (включая cache read): 15 187 676
+- Raw processed tokens (включая cache read): 3 484 246
 - Reasoning tokens (входит в output): 0
-- API calls: 36
+- API calls: 8
 - Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 34 540 · cache read: 15 138 304 · cache write: 0 · output: 14
 
 ## By task
 
-- `main (agent.log)`: 15 187 676 raw tokens, 36 calls
+- `main (agent.log)`: 3 484 246 raw tokens, 8 calls
 
 ## Artifacts
 

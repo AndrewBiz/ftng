@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/ftng`
 - Change: `openspec/changes/archive/2026-11-28-add-rename-modes`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-28T09:31:15+03:00 → 2026-11-28T11:21:04+03:00
+- Window: 2026-11-28T11:19:02+03:00 → 2026-11-28T11:21:04+03:00
 - Source: `agent.log`
 - Git at start: `3d2ddd2`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 766 100**  
-uncached input: 621 537 · cache read: 95 368 192 · cache write: 0 · output: 144 563
+**Cost tokens: 18 316**  
+uncached input: 12 626 · cache read: 3 191 424 · cache write: 0 · output: 5 690
 
-- Raw processed tokens (включая cache read): 96 134 292
+- Raw processed tokens (включая cache read): 3 209 740
 - Reasoning tokens (входит в output): 0
-- API calls: 255
-- Cache share of prompt: 99.4%
+- API calls: 16
+- Cache share of prompt: 99.6%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 621 537 · cache read: 95 368 192 · cache write: 0 · output: 1
 
 ## By task
 
-- `main (agent.log)`: 96 134 292 raw tokens, 255 calls
+- `main (agent.log)`: 3 209 740 raw tokens, 16 calls
 
 ## Artifacts
 

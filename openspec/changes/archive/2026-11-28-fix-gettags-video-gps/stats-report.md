@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/ftng`
 - Change: `openspec/changes/archive/2026-11-28-fix-gettags-video-gps`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-28T21:34:52+03:00 → 2026-11-28T21:37:42+03:00
+- Window: 2026-11-28T21:35:59+03:00 → 2026-11-28T21:37:42+03:00
 - Source: `agent.log`
 - Git at start: `e8fa9fe`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 29 702**  
-uncached input: 22 129 · cache read: 5 169 792 · cache write: 0 · output: 7 573
+**Cost tokens: 8 329**  
+uncached input: 5 892 · cache read: 2 354 176 · cache write: 0 · output: 2 437
 
-- Raw processed tokens (включая cache read): 5 199 494
+- Raw processed tokens (включая cache read): 2 362 505
 - Reasoning tokens (входит в output): 0
-- API calls: 18
-- Cache share of prompt: 99.6%
+- API calls: 8
+- Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 22 129 · cache read: 5 169 792 · cache write: 0 · output: 7 5
 
 ## By task
 
-- `main (agent.log)`: 5 199 494 raw tokens, 18 calls
+- `main (agent.log)`: 2 362 505 raw tokens, 8 calls
 
 ## Artifacts
 
