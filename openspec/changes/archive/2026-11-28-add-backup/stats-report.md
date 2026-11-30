@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/ftng`
 - Change: `openspec/changes/archive/2026-11-28-add-backup`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-28T13:30:15+03:00 → 2026-11-28T16:07:47+03:00
+- Window: 2026-11-28T16:05:58+03:00 → 2026-11-28T16:07:47+03:00
 - Source: `agent.log`
 - Git at start: `dd28fc2`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 547 136**  
-uncached input: 476 875 · cache read: 31 220 608 · cache write: 0 · output: 70 261
+**Cost tokens: 10 127**  
+uncached input: 6 887 · cache read: 3 193 216 · cache write: 0 · output: 3 240
 
-- Raw processed tokens (включая cache read): 31 767 744
+- Raw processed tokens (включая cache read): 3 203 343
 - Reasoning tokens (входит в output): 0
-- API calls: 95
-- Cache share of prompt: 98.5%
+- API calls: 9
+- Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 476 875 · cache read: 31 220 608 · cache write: 0 · output: 7
 
 ## By task
 
-- `main (agent.log)`: 31 767 744 raw tokens, 95 calls
+- `main (agent.log)`: 3 203 343 raw tokens, 9 calls
 
 ## Artifacts
 
