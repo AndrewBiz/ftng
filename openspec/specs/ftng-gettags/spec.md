@@ -115,3 +115,11 @@ etng-core их прочитал.
 #### Scenario: IPTC date and time
 - **WHEN** `DateCreated=2017:11:25`, `TimeCreated=17:02:15+00:00`
 - **THEN** `DateCreated` = `2017:11:25 17:02:15+00:00`.
+
+### Requirement: MP4 user-data GPS
+
+`gettags` SHALL показывать GPS из MP4 `moov/udta/©xyz`.
+
+#### Scenario: Samsung MP4
+- **WHEN** файл содержит `©xyz +12.9408+100.8843/`
+- **THEN** `GpsCreated` содержит `12 56 26.8800 N, 100 53 3.4800 E`.
