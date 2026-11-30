@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — 2026-11-30
+
+### Изменено
+
+- `etng-core` обновлён до v0.36.0: `gettags` показывает GPS из MP4
+  `moov/udta/©xyz` (Samsung/Android).
+
 ## 0.8.1 — 2026-11-30
 
 ### Исправлено
