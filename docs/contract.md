@@ -79,9 +79,9 @@ the binary is invoked through an argv0 alias.
   through; atime and content are unchanged. `-N/--no-run` (alias `--dry-run`)
   plans only.
 - `ftng gettags` — sink; accepts `[FILE...]` or reads stdin and prints a
-  phtools-style report of selected tag groups; `--full_dump` prints system
-  fields and all tags. Missing/empty values are `NIL`/`EMPTY`; errors are
-  per-file, exit 1.
+  phtools-style report of selected tag groups, including `CreationDate` in the
+  `CreateDate` group; `--full_dump` prints system fields and all tags.
+  Missing/empty values are `NIL`/`EMPTY`; errors are per-file, exit 1.
 
 Broken pipe (`head`, `less`) is success, not a panic.
 
