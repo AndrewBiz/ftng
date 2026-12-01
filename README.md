@@ -13,7 +13,7 @@
 ## Идея
 
 ```bash
-ftng ls -R ~/SDCard1 ~/SDCard2 | ftng rename -a anb | ftng move -a ~/assets
+ftng ls -R ~/SDCard1 ~/SDCard2 | ftng rename -a anb | ftng move -a -t ~/assets
 ```
 
 Контракт имени:
@@ -62,8 +62,8 @@ cargo build --release --target x86_64-pc-windows-gnu
 - `ftng ls` — список поддерживаемых файлов (`-R`, `--range`, `--supported-types`);
 - `ftng rename` — `-a`, `--clean`, `--undo`, `--shift-time`, `--manual-date`,
   `--header`, `--tag`, `--dry-run`, `--force`;
-- `ftng move` — перенос с `-a/--arrange` в `VIDEO`/`RAW`, `--dry-run`,
-  `--force`;
+- `ftng move` — перенос `[FILE...]` или stdin в `-t/--target`, `-a/--arrange`
+  в `VIDEO`/`RAW`, `--dry-run`, `--force`;
 - `ftng backup` — копия с `-b/--backup`, сохранением mtime, `--dry-run`, `--force`;
 - `ftng fixdto` — `DateTimeOriginal`/существующий `CreateDate` из имени, `-N/--no-run`;
 - `ftng fixfmd` — mtime из имени, passthrough, `-N/--no-run`;

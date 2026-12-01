@@ -119,8 +119,12 @@ struct RenameArgs {
 #[derive(Debug, Args, Default)]
 struct MoveArgs {
     /// Target folder. Defaults to the current directory.
-    #[arg(value_name = "TARGET_FOLDER")]
+    #[arg(short = 't', long, value_name = "TARGET_FOLDER")]
     target: Option<PathBuf>,
+
+    /// Files to move. If empty, paths are read from stdin.
+    #[arg(value_name = "FILE")]
+    files: Vec<PathBuf>,
 
     /// Put raw images in RAW/ and video in VIDEO/.
     #[arg(short = 'a', long)]
@@ -137,6 +141,10 @@ struct MoveArgs {
 
 #[derive(Debug, Args, Default)]
 struct GettagsArgs {
+    /// Files to inspect. If empty, paths are read from stdin.
+    #[arg(value_name = "FILE")]
+    files: Vec<PathBuf>,
+
     /// Print all tags instead of the phtools selection.
     #[arg(long = "full_dump", alias = "full-dump")]
     full_dump: bool,
@@ -144,6 +152,10 @@ struct GettagsArgs {
 
 #[derive(Debug, Args, Default)]
 struct FixfmdArgs {
+    /// Files to process. If empty, paths are read from stdin.
+    #[arg(value_name = "FILE")]
+    files: Vec<PathBuf>,
+
     /// Plan only; do not change mtime.
     #[arg(short = 'N', long = "no-run", alias = "dry-run")]
     no_run: bool,
@@ -151,6 +163,10 @@ struct FixfmdArgs {
 
 #[derive(Debug, Args, Default)]
 struct FixdtoArgs {
+    /// Files to process. If empty, paths are read from stdin.
+    #[arg(value_name = "FILE")]
+    files: Vec<PathBuf>,
+
     /// Plan only; do not write metadata.
     #[arg(short = 'N', long = "no-run", alias = "dry-run")]
     no_run: bool,
@@ -161,6 +177,10 @@ struct BackupArgs {
     /// Backup folder. Defaults to ./backup.
     #[arg(short = 'b', long, default_value = "backup")]
     backup: PathBuf,
+
+    /// Files to back up. If empty, paths are read from stdin.
+    #[arg(value_name = "FILE")]
+    files: Vec<PathBuf>,
 
     /// Print planned copies without touching the filesystem.
     #[arg(long)]
@@ -335,23 +355,7 @@ fn run_rename(args: RenameArgs) -> Result<()> {
         _ => None,
     };
 
-    let inputs = if args.files.is_empty() {
-        if std::io::stdin().is_terminal() {
-            bail!("expects FILE arguments or paths on stdin");
-        }
-        let stdin = std::io::stdin();
-        let mut inputs = Vec::new();
-        for line in stdin.lock().lines() {
-            let line = line.context("reading stdin")?;
-            let line = line.strip_suffix('\r').unwrap_or(&line);
-            if !line.is_empty() {
-                inputs.push(PathBuf::from(line));
-            }
-        }
-        inputs
-    } else {
-        args.files
-    };
+    let inputs = read_paths(args.files, "rename")?;
 
     let stdout = std::io::stdout();
     let mut output = BufWriter::new(stdout.lock());
@@ -444,7 +448,7 @@ fn run_move(args: MoveArgs) -> Result<()> {
     let target = args.target.unwrap_or_else(|| PathBuf::from("."));
     let targets = ftng_core::ops::r#move::MoveTargets::new(&target, args.arrange, args.dry_run)
         .map_err(anyhow::Error::new)?;
-    let inputs = read_stdin_paths("move")?;
+    let inputs = read_paths(args.files, "move")?;
 
     let stdout = std::io::stdout();
     let mut output = BufWriter::new(stdout.lock());
@@ -482,6 +486,14 @@ fn run_move(args: MoveArgs) -> Result<()> {
     Ok(())
 }
 
+fn read_paths(files: Vec<PathBuf>, operation: &str) -> Result<Vec<PathBuf>> {
+    if files.is_empty() {
+        read_stdin_paths(operation)
+    } else {
+        Ok(files)
+    }
+}
+
 fn read_stdin_paths(_operation: &str) -> Result<Vec<PathBuf>> {
     if std::io::stdin().is_terminal() {
         bail!("expects paths on stdin");
@@ -502,7 +514,7 @@ fn run_backup(args: BackupArgs) -> Result<()> {
     const COMMAND: &str = "backup";
     let targets = ftng_core::ops::backup::BackupTargets::new(&args.backup, args.dry_run)
         .map_err(anyhow::Error::new)?;
-    let inputs = read_stdin_paths("backup")?;
+    let inputs = read_paths(args.files, "backup")?;
 
     let stdout = std::io::stdout();
     let mut output = BufWriter::new(stdout.lock());
@@ -537,7 +549,7 @@ fn run_backup(args: BackupArgs) -> Result<()> {
 
 fn run_fixdto(args: FixdtoArgs) -> Result<()> {
     const COMMAND: &str = "fixdto";
-    let inputs = read_stdin_paths("fixdto")?;
+    let inputs = read_paths(args.files, "fixdto")?;
     let mut errors = 0usize;
     for path in inputs {
         match ftng_core::ops::fixdto::fixdto_one(&path, args.no_run) {
@@ -568,7 +580,7 @@ fn run_fixdto(args: FixdtoArgs) -> Result<()> {
 
 fn run_fixfmd(args: FixfmdArgs) -> Result<()> {
     const COMMAND: &str = "fixfmd";
-    let inputs = read_stdin_paths("fixfmd")?;
+    let inputs = read_paths(args.files, "fixfmd")?;
     let stdout = std::io::stdout();
     let mut output = BufWriter::new(stdout.lock());
     let mut errors = 0usize;
@@ -602,7 +614,7 @@ fn run_fixfmd(args: FixfmdArgs) -> Result<()> {
 
 fn run_gettags(args: GettagsArgs) -> Result<()> {
     const COMMAND: &str = "gettags";
-    let inputs = read_stdin_paths("gettags")?;
+    let inputs = read_paths(args.files, "gettags")?;
     let stdout = std::io::stdout();
     let mut output = BufWriter::new(stdout.lock());
     let mut errors = 0usize;
