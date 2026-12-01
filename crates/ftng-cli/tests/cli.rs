@@ -447,6 +447,81 @@ fn gettags_rejects_broken_file() {
     assert!(!output.stderr.is_empty());
 }
 
+fn assert_diagnostic_prefix(output: std::process::Output, command: &str) {
+    assert!(
+        !output.status.success(),
+        "command unexpectedly succeeded: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let expected = format!("ftng {command}:");
+    assert!(
+        stderr.lines().any(|line| line.starts_with(&expected)),
+        "missing {expected:?} in stderr:\n{stderr}"
+    );
+    assert!(
+        !stderr.lines().any(|line| line.starts_with("ftng:")),
+        "generic diagnostic prefix leaked into stderr:\n{stderr}"
+    );
+}
+
+#[test]
+fn runtime_diagnostics_name_canonical_subcommand() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("missing.jpg");
+
+    let output = Command::new(bin())
+        .args(["rename", "-a", "anb", missing.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_diagnostic_prefix(output, "rename");
+
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let output = run_with_stdin(
+        &["move", target.to_str().unwrap()],
+        &format!("{}\n", missing.display()),
+    );
+    assert_diagnostic_prefix(output, "move");
+
+    let backup = dir.path().join("backup");
+    let output = run_with_stdin(
+        &["backup", "-b", backup.to_str().unwrap()],
+        &format!("{}\n", missing.display()),
+    );
+    assert_diagnostic_prefix(output, "backup");
+
+    for command in ["fixdto", "fixfmd", "gettags"] {
+        let output = run_with_stdin(&[command], &format!("{}\n", missing.display()));
+        assert_diagnostic_prefix(output, command);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn alias_diagnostics_use_canonical_subcommand() {
+    use std::os::unix::fs::symlink;
+
+    let dir = tempfile::tempdir().unwrap();
+    let alias = dir.path().join("phrename");
+    symlink(bin(), &alias).unwrap();
+    let missing = dir.path().join("missing.jpg");
+    let output = Command::new(&alias)
+        .args(["-a", "anb", missing.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success());
+    assert!(
+        stderr.lines().any(|line| line.starts_with("ftng rename:")),
+        "missing canonical alias prefix:\n{stderr}"
+    );
+    assert!(
+        !stderr.contains("phrename:"),
+        "alias name leaked into diagnostics:\n{stderr}"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn argv0_alias_dispatches_to_command() {

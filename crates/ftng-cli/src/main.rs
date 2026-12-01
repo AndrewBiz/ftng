@@ -39,6 +39,21 @@ enum Command {
     Gettags(GettagsArgs),
 }
 
+impl Command {
+    /// Canonical subcommand name used in diagnostics.
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Ls(_) => "ls",
+            Self::Rename(_) => "rename",
+            Self::Move(_) => "move",
+            Self::Backup(_) => "backup",
+            Self::Fixdto(_) => "fixdto",
+            Self::Fixfmd(_) => "fixfmd",
+            Self::Gettags(_) => "gettags",
+        }
+    }
+}
+
 #[derive(Debug, Args, Default)]
 struct LsArgs {
     /// Directories and/or file masks. Empty means `.` and `*.*`.
@@ -175,6 +190,7 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let cli = Cli::parse_from(argv);
+    let command_name = cli.command.as_ref().map(Command::name);
     if cli.debug {
         env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("debug")).init();
     } else {
@@ -184,7 +200,10 @@ fn main() -> ExitCode {
     match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("ftng: {err}");
+            match command_name {
+                Some(command) => eprintln!("ftng {command}: {err}"),
+                None => eprintln!("ftng: {err}"),
+            }
             ExitCode::FAILURE
         }
     }
@@ -240,6 +259,7 @@ fn run_ls(args: LsArgs) -> Result<()> {
 }
 
 fn run_rename(args: RenameArgs) -> Result<()> {
+    const COMMAND: &str = "rename";
     let author = match args.author.as_deref() {
         Some(author) => {
             ftng_core::contract::author::normalize_author(author)
@@ -284,7 +304,7 @@ fn run_rename(args: RenameArgs) -> Result<()> {
             bail!("--header requires --clean or --manual-date");
         }
     } else {
-        bail!("rename needs -a, --clean, --shift-time or --manual-date");
+        bail!("needs -a, --clean, --shift-time or --manual-date");
     }
 
     let base_mode = if clean_mode {
@@ -317,7 +337,7 @@ fn run_rename(args: RenameArgs) -> Result<()> {
 
     let inputs = if args.files.is_empty() {
         if std::io::stdin().is_terminal() {
-            bail!("rename expects FILE arguments or paths on stdin");
+            bail!("expects FILE arguments or paths on stdin");
         }
         let stdin = std::io::stdin();
         let mut inputs = Vec::new();
@@ -355,35 +375,35 @@ fn run_rename(args: RenameArgs) -> Result<()> {
                     if let Some(tag) = outcome.date_source.as_deref() {
                         match tag {
                             "manual" => eprintln!(
-                                "ftng: '{}' using manual date for date-time-in-the-name",
+                                "ftng {COMMAND}: '{}' using manual date for date-time-in-the-name",
                                 path.display()
                             ),
                             "shift-time" => eprintln!(
-                                "ftng: '{}' shifted date-time from the standard name",
+                                "ftng {COMMAND}: '{}' shifted date-time from the standard name",
                                 path.display()
                             ),
                             _ => eprintln!(
-                                "ftng: '{}' using tag '{tag}' for date-time-in-the-name",
+                                "ftng {COMMAND}: '{}' using tag '{tag}' for date-time-in-the-name",
                                 path.display()
                             ),
                         }
                     } else if outcome.kept_name_date {
                         eprintln!(
-                            "ftng: '{}' using date-time from the existing standard name",
+                            "ftng {COMMAND}: '{}' using date-time from the existing standard name",
                             path.display()
                         );
                     } else if matches!(base_mode, ftng_core::ops::rename::RenameMode::Clean { .. })
                     {
-                        eprintln!("ftng: '{}' cleaned standard name", path.display());
+                        eprintln!("ftng {COMMAND}: '{}' cleaned standard name", path.display());
                     }
                 } else if matches!(base_mode, ftng_core::ops::rename::RenameMode::Clean { .. }) {
                     eprintln!(
-                        "ftng: '{}' already original name; keeping unchanged",
+                        "ftng {COMMAND}: '{}' already original name; keeping unchanged",
                         path.display()
                     );
                 } else {
                     eprintln!(
-                        "ftng: '{}' already standard name; keeping unchanged",
+                        "ftng {COMMAND}: '{}' already standard name; keeping unchanged",
                         path.display()
                     );
                 }
@@ -396,14 +416,14 @@ fn run_rename(args: RenameArgs) -> Result<()> {
             }
             Err(err) => {
                 errors += 1;
-                eprintln!("ftng: {err}");
+                eprintln!("ftng {COMMAND}: {err}");
             }
         }
         if increment_manual && let Some(current) = manual_current {
             manual_current = current.checked_add_signed(Duration::seconds(manual_step));
             if manual_current.is_none() {
                 errors += 1;
-                eprintln!("ftng: manual date-time overflow");
+                eprintln!("ftng {COMMAND}: manual date-time overflow");
             }
         }
     }
@@ -420,6 +440,7 @@ fn run_rename(args: RenameArgs) -> Result<()> {
 }
 
 fn run_move(args: MoveArgs) -> Result<()> {
+    const COMMAND: &str = "move";
     let target = args.target.unwrap_or_else(|| PathBuf::from("."));
     let targets = ftng_core::ops::r#move::MoveTargets::new(&target, args.arrange, args.dry_run)
         .map_err(anyhow::Error::new)?;
@@ -441,13 +462,13 @@ fn run_move(args: MoveArgs) -> Result<()> {
             }
             Err(err) => {
                 errors += 1;
-                eprintln!("ftng: {err}");
+                eprintln!("ftng {COMMAND}: {err}");
             }
         }
     }
     if let Err(err) = targets.finish() {
         errors += 1;
-        eprintln!("ftng: {err}");
+        eprintln!("ftng {COMMAND}: {err}");
     }
     if let Err(err) = output.flush() {
         if err.kind() == ErrorKind::BrokenPipe {
@@ -461,9 +482,9 @@ fn run_move(args: MoveArgs) -> Result<()> {
     Ok(())
 }
 
-fn read_stdin_paths(operation: &str) -> Result<Vec<PathBuf>> {
+fn read_stdin_paths(_operation: &str) -> Result<Vec<PathBuf>> {
     if std::io::stdin().is_terminal() {
-        bail!("{operation} expects paths on stdin");
+        bail!("expects paths on stdin");
     }
     let stdin = std::io::stdin();
     let mut inputs = Vec::new();
@@ -478,6 +499,7 @@ fn read_stdin_paths(operation: &str) -> Result<Vec<PathBuf>> {
 }
 
 fn run_backup(args: BackupArgs) -> Result<()> {
+    const COMMAND: &str = "backup";
     let targets = ftng_core::ops::backup::BackupTargets::new(&args.backup, args.dry_run)
         .map_err(anyhow::Error::new)?;
     let inputs = read_stdin_paths("backup")?;
@@ -497,7 +519,7 @@ fn run_backup(args: BackupArgs) -> Result<()> {
             }
             Err(err) => {
                 errors += 1;
-                eprintln!("ftng: {err}");
+                eprintln!("ftng {COMMAND}: {err}");
             }
         }
     }
@@ -514,6 +536,7 @@ fn run_backup(args: BackupArgs) -> Result<()> {
 }
 
 fn run_fixdto(args: FixdtoArgs) -> Result<()> {
+    const COMMAND: &str = "fixdto";
     let inputs = read_stdin_paths("fixdto")?;
     let mut errors = 0usize;
     for path in inputs {
@@ -526,14 +549,14 @@ fn run_fixdto(args: FixdtoArgs) -> Result<()> {
                 };
                 let action = if outcome.no_run { "would set" } else { "set" };
                 eprintln!(
-                    "ftng: '{}' {action} DateTimeOriginal{create} = {}",
+                    "ftng {COMMAND}: '{}' {action} DateTimeOriginal{create} = {}",
                     path.display(),
                     outcome.date
                 );
             }
             Err(err) => {
                 errors += 1;
-                eprintln!("ftng: {err}");
+                eprintln!("ftng {COMMAND}: {err}");
             }
         }
     }
@@ -544,6 +567,7 @@ fn run_fixdto(args: FixdtoArgs) -> Result<()> {
 }
 
 fn run_fixfmd(args: FixfmdArgs) -> Result<()> {
+    const COMMAND: &str = "fixfmd";
     let inputs = read_stdin_paths("fixfmd")?;
     let stdout = std::io::stdout();
     let mut output = BufWriter::new(stdout.lock());
@@ -560,7 +584,7 @@ fn run_fixfmd(args: FixfmdArgs) -> Result<()> {
             }
             Err(err) => {
                 errors += 1;
-                eprintln!("ftng: {err}");
+                eprintln!("ftng {COMMAND}: {err}");
             }
         }
     }
@@ -577,6 +601,7 @@ fn run_fixfmd(args: FixfmdArgs) -> Result<()> {
 }
 
 fn run_gettags(args: GettagsArgs) -> Result<()> {
+    const COMMAND: &str = "gettags";
     let inputs = read_stdin_paths("gettags")?;
     let stdout = std::io::stdout();
     let mut output = BufWriter::new(stdout.lock());
@@ -593,7 +618,7 @@ fn run_gettags(args: GettagsArgs) -> Result<()> {
             }
             Err(err) => {
                 errors += 1;
-                eprintln!("ftng: {err}");
+                eprintln!("ftng {COMMAND}: {err}");
             }
         }
     }
