@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0 — 2026-12-01
+
+### Изменено
+
+- `etng-core` обновлён до v0.37.0: `gettags --full_dump` получает нативные
+  Canon CR3-теги (`FocusDistanceUpper/Lower`, `DOF`, `Lens`, `LensID`,
+  `DriveMode`, `ShootingMode`, CanonCustom) без exiftool-fallback.
+- CR3 с усечённым `mdat` сохраняет доступный `JpgFromRaw` и выдаёт warning,
+  не ломая `gettags`.
+
 ## 0.9.0 — 2026-11-30
 
 ### Изменено
