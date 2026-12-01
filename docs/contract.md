@@ -58,25 +58,30 @@ the binary is invoked through an argv0 alias.
   `-m/--manual-date YYYYmmdd-HHMMSS -a NICK`; `-H/--header TEXT`,
   `-t/--tag TAG`; `--undo` (alias for clean, ftools `ftstd --undo`
   compatibility); `--dry-run`, `--force`.
-- `ftng move` — filter; moves paths from stdin into an existing target folder
-  (default `.`). `--arrange` sends RAW to `RAW/`, video to `VIDEO/`, images and
-  audio to the root; `--dry-run`, `--force`. Unsupported extensions are
-  per-file errors. Cross-device moves copy with mtime preservation and remove
-  the source only after success.
-- `ftng backup` — filter; copies paths from stdin to `-b/--backup DIR`
-  (default `./backup`). Backup dir is created recursively. Copies preserve
-  mtime/atime; stdout passes through the original source paths. `--dry-run`,
-  `--force`; collision is an error without `--force`.
-- `ftng fixdto` — sink; reads stdin, takes the date from a full standard name,
-  always writes `DateTimeOriginal`, and updates `CreateDate` only if it already
-  exists in EXIF. stdout is empty; `-N/--no-run` plans without writing.
-  Unsupported write formats (MTS) are per-file errors, exit 1.
-- `ftng fixfmd` — filter; reads stdin, sets mtime from a full standard name
-  in the local timezone. stdout passes the original paths through; atime and
-  content are unchanged. `-N/--no-run` (alias `--dry-run`) plans only.
-- `ftng gettags` — sink; reads stdin and prints a phtools-style report of
-  selected tag groups; `--full_dump` prints system fields and all tags.
-  Missing/empty values are `NIL`/`EMPTY`; errors are per-file, exit 1.
+- `ftng move` — filter; moves `[FILE...]` or paths from stdin into an existing
+  target folder selected by `-t/--target DIR` (default `.`). Positional
+  arguments are files, not the target; the old positional-target form is
+  removed. `--arrange` sends RAW to `RAW/`, video to `VIDEO/`, images and audio
+  to the root; `--dry-run`, `--force`. Unsupported extensions are per-file
+  errors. Cross-device moves copy with mtime preservation and remove the source
+  only after success.
+- `ftng backup` — filter; copies `[FILE...]` or paths from stdin to
+  `-b/--backup DIR` (default `./backup`). Backup dir is created recursively.
+  Copies preserve mtime/atime; stdout passes through the original source paths.
+  `--dry-run`, `--force`; collision is an error without `--force`.
+- `ftng fixdto` — sink; accepts `[FILE...]` or reads stdin, takes the date from
+  a full standard name, always writes `DateTimeOriginal`, and updates
+  `CreateDate` only if it already exists in EXIF. stdout is empty;
+  `-N/--no-run` plans without writing. Unsupported write formats (MTS) are
+  per-file errors, exit 1.
+- `ftng fixfmd` — filter; accepts `[FILE...]` or reads stdin, sets mtime from a
+  full standard name in the local timezone. stdout passes the original paths
+  through; atime and content are unchanged. `-N/--no-run` (alias `--dry-run`)
+  plans only.
+- `ftng gettags` — sink; accepts `[FILE...]` or reads stdin and prints a
+  phtools-style report of selected tag groups; `--full_dump` prints system
+  fields and all tags. Missing/empty values are `NIL`/`EMPTY`; errors are
+  per-file, exit 1.
 
 Broken pipe (`head`, `less`) is success, not a panic.
 

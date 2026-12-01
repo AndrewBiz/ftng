@@ -243,7 +243,7 @@ fn move_moves_files_to_target() {
     let source = dir.path().join("photo.JPG");
     std::fs::write(&source, b"x").unwrap();
     let output = run_with_stdin(
-        &["move", target.to_str().unwrap()],
+        &["move", "-t", target.to_str().unwrap()],
         &format!("{}\n", source.display()),
     );
     assert!(
@@ -257,6 +257,163 @@ fn move_moves_files_to_target() {
 }
 
 #[test]
+fn direct_file_arguments_process_files() {
+    let dir = tempfile::tempdir().unwrap();
+
+    let moved = dir.path().join("moved.JPG");
+    let ignored = dir.path().join("ignored.JPG");
+    std::fs::write(&moved, b"m").unwrap();
+    std::fs::write(&ignored, b"i").unwrap();
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let output = run_with_stdin(
+        &[
+            "move",
+            "-t",
+            target.to_str().unwrap(),
+            moved.to_str().unwrap(),
+        ],
+        &format!("{}\n", ignored.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(target.join("moved.JPG").exists());
+    assert!(ignored.exists());
+
+    let backed = dir.path().join("backed.JPG");
+    let backup_ignored = dir.path().join("backup-ignored.JPG");
+    std::fs::write(&backed, b"b").unwrap();
+    std::fs::write(&backup_ignored, b"bi").unwrap();
+    let backup = dir.path().join("backup");
+    let output = run_with_stdin(
+        &[
+            "backup",
+            "-b",
+            backup.to_str().unwrap(),
+            backed.to_str().unwrap(),
+        ],
+        &format!("{}\n", backup_ignored.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(backup.join("backed.JPG").exists());
+    assert!(!backup.join("backup-ignored.JPG").exists());
+
+    let stamped = dir.path().join("20010101-010101_ANB direct.JPG");
+    let stamp_ignored = dir.path().join("20010101-010101_ANB ignored.JPG");
+    std::fs::write(&stamped, b"s").unwrap();
+    std::fs::write(&stamp_ignored, b"si").unwrap();
+    let output = run_with_stdin(
+        &["fixfmd", stamped.to_str().unwrap()],
+        &format!("{}\n", stamp_ignored.display()),
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let expected: std::time::SystemTime = chrono::Local
+        .with_ymd_and_hms(2001, 1, 1, 1, 1, 1)
+        .single()
+        .unwrap()
+        .into();
+    assert_eq!(
+        std::fs::metadata(&stamped).unwrap().modified().unwrap(),
+        expected
+    );
+}
+
+#[test]
+fn direct_file_arguments_ignore_stdin_on_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    let direct = dir.path().join("direct-missing.jpg");
+    let piped = dir.path().join("piped-missing.jpg");
+    let target = dir.path().join("target");
+    std::fs::create_dir(&target).unwrap();
+    let backup = dir.path().join("backup");
+
+    let check = |command: &str, _args: &[&str], output: std::process::Output| {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "{command}: {stderr}");
+        assert!(
+            stderr.contains(direct.to_str().unwrap()),
+            "{command} did not process the direct argument:\n{stderr}"
+        );
+        assert!(
+            !stderr.contains(piped.to_str().unwrap()),
+            "{command} read stdin despite direct arguments:\n{stderr}"
+        );
+    };
+
+    check(
+        "gettags",
+        &["gettags", direct.to_str().unwrap()],
+        run_with_stdin(
+            &["gettags", direct.to_str().unwrap()],
+            &format!("{}\n", piped.display()),
+        ),
+    );
+    check(
+        "fixdto",
+        &["fixdto", direct.to_str().unwrap()],
+        run_with_stdin(
+            &["fixdto", direct.to_str().unwrap()],
+            &format!("{}\n", piped.display()),
+        ),
+    );
+    check(
+        "fixfmd",
+        &["fixfmd", direct.to_str().unwrap()],
+        run_with_stdin(
+            &["fixfmd", direct.to_str().unwrap()],
+            &format!("{}\n", piped.display()),
+        ),
+    );
+    check(
+        "backup",
+        &[
+            "backup",
+            "-b",
+            backup.to_str().unwrap(),
+            direct.to_str().unwrap(),
+        ],
+        run_with_stdin(
+            &[
+                "backup",
+                "-b",
+                backup.to_str().unwrap(),
+                direct.to_str().unwrap(),
+            ],
+            &format!("{}\n", piped.display()),
+        ),
+    );
+    check(
+        "move",
+        &[
+            "move",
+            "-t",
+            target.to_str().unwrap(),
+            direct.to_str().unwrap(),
+        ],
+        run_with_stdin(
+            &[
+                "move",
+                "-t",
+                target.to_str().unwrap(),
+                direct.to_str().unwrap(),
+            ],
+            &format!("{}\n", piped.display()),
+        ),
+    );
+}
+
+#[test]
 fn move_arranges_raw_and_video() {
     let dir = tempfile::tempdir().unwrap();
     let target = dir.path().join("target");
@@ -266,7 +423,10 @@ fn move_arranges_raw_and_video() {
     std::fs::write(&raw, b"r").unwrap();
     std::fs::write(&video, b"v").unwrap();
     let input = format!("{}\n{}\n", raw.display(), video.display());
-    let output = run_with_stdin(&["move", "--arrange", target.to_str().unwrap()], &input);
+    let output = run_with_stdin(
+        &["move", "-t", target.to_str().unwrap(), "--arrange"],
+        &input,
+    );
     assert!(
         output.status.success(),
         "{}",
@@ -284,7 +444,13 @@ fn move_dry_run_does_not_touch_files() {
     let source = dir.path().join("photo.CR2");
     std::fs::write(&source, b"x").unwrap();
     let output = run_with_stdin(
-        &["move", "--dry-run", "--arrange", target.to_str().unwrap()],
+        &[
+            "move",
+            "-t",
+            target.to_str().unwrap(),
+            "--dry-run",
+            "--arrange",
+        ],
         &format!("{}\n", source.display()),
     );
     assert!(
@@ -303,7 +469,7 @@ fn move_rejects_missing_target() {
     std::fs::write(&source, b"x").unwrap();
     let target = dir.path().join("missing");
     let output = run_with_stdin(
-        &["move", target.to_str().unwrap()],
+        &["move", "-t", target.to_str().unwrap()],
         &format!("{}\n", source.display()),
     );
     assert!(!output.status.success());
@@ -479,7 +645,7 @@ fn runtime_diagnostics_name_canonical_subcommand() {
     let target = dir.path().join("target");
     std::fs::create_dir(&target).unwrap();
     let output = run_with_stdin(
-        &["move", target.to_str().unwrap()],
+        &["move", "-t", target.to_str().unwrap()],
         &format!("{}\n", missing.display()),
     );
     assert_diagnostic_prefix(output, "move");
@@ -609,7 +775,7 @@ fn move_preserves_leading_space_path_from_stdin() {
     let source = dir.path().join(name);
     std::fs::write(&source, b"x").unwrap();
     let output = run_with_stdin(
-        &["move", target.to_str().unwrap()],
+        &["move", "-t", target.to_str().unwrap()],
         &format!("{}\n", source.display()),
     );
     assert!(
@@ -632,7 +798,7 @@ fn move_duplicate_basenames_keeps_first_and_reports_second() {
     std::fs::write(&first, b"first").unwrap();
     std::fs::write(&second, b"second").unwrap();
     let input = format!("{}\n{}\n", first.display(), second.display());
-    let output = run_with_stdin(&["move", target.to_str().unwrap()], &input);
+    let output = run_with_stdin(&["move", "-t", target.to_str().unwrap()], &input);
     assert!(!output.status.success());
     assert_eq!(std::fs::read(target.join("photo.JPG")).unwrap(), b"first");
     assert!(second.exists());
@@ -671,7 +837,7 @@ fn move_reports_readonly_target_without_losing_source() {
     perms.set_mode(0o555);
     std::fs::set_permissions(&target, perms).unwrap();
     let output = run_with_stdin(
-        &["move", target.to_str().unwrap()],
+        &["move", "-t", target.to_str().unwrap()],
         &format!("{}\n", source.display()),
     );
     let mut perms = std::fs::metadata(&target).unwrap().permissions();
