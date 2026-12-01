@@ -7,6 +7,8 @@
 - `gettags`, `fixdto`, `fixfmd`, `backup` и `move` принимают файлы
   позиционными аргументами; `rename` уже это умел. Если задан хотя бы один
   файл, stdin не читается.
+- `gettags` показывает `CreationDate` в группе `CreateDate` (Apple
+  `Keys:CreationDate`), если тег есть в файле.
 
 ### Изменено
 

@@ -25,6 +25,7 @@ const GROUPS: &[(&str, &[&str])] = &[
         "CreateDate",
         &[
             "CreateDate",
+            "CreationDate",
             "SubSecTimeDigitized",
             "DigitalCreationDate",
             "DigitalCreationTime",
@@ -344,6 +345,7 @@ fn is_date_tag(name: &str) -> bool {
             | "FileInodeChangeDate"
             | "DateTimeOriginal"
             | "CreateDate"
+            | "CreationDate"
             | "ModifyDate"
             | "DateCreated"
             | "TimeCreated"
@@ -384,6 +386,30 @@ mod tests {
         assert!(text.contains("2024:05:06 07:08:09"));
         assert!(text.contains("  City                        NIL"));
         assert!(text.contains("Keywords"));
+    }
+
+    #[test]
+    fn creation_date_is_rendered_in_default_report() {
+        let mut report = report();
+        report.push(Tag::new(
+            "Keys",
+            "Keys",
+            "CreationDate",
+            Value::Str("2016:12:06 20:41:46+03:00".to_string()),
+        ));
+        let text = render_report(Path::new("clip.mov"), &report, false);
+        assert!(text.contains("  CreationDate"), "{text}");
+        assert!(text.contains("2016:12:06 20:41:46+03:00"), "{text}");
+        assert!(text.contains("(DateTime)"), "{text}");
+    }
+
+    #[test]
+    fn missing_creation_date_is_nil() {
+        let text = render_report(Path::new("photo.jpg"), &report(), false);
+        assert!(
+            text.contains("  CreationDate                NIL"),
+            "missing CreationDate NIL:\n{text}"
+        );
     }
 
     #[test]
