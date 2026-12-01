@@ -46,7 +46,9 @@ non-date tag is a per-file error (exit 1, unlike phtools' exit 0).
 ## Commands and pipes
 
 All commands are pipe-friendly. Paths go to stdout, one per line; progress,
-warnings and diagnostics go to stderr.
+warnings and diagnostics go to stderr. Runtime diagnostics are prefixed with
+the canonical subcommand (`ftng rename:`, `ftng gettags:`, …), including when
+the binary is invoked through an argv0 alias.
 
 - `ftng ls` — source; scans directories/masks, `-R`, `--range`.
   Results are sorted case-insensitively, hidden files are skipped, duplicate
